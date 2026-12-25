@@ -83,6 +83,8 @@ export function CaseDrawer({
   const [ownerAvatar, setOwnerAvatar] = useState<string>(currentUser?.avatar ?? '')
   const [saving, setSaving] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
+  // 退出动画期间保留最后打开的用例快照，避免标题栏与编号塌陷
+  const [retainedCase, setRetainedCase] = useState<TestCase | null>(editingCase)
 
   useEffect(() => {
     if (!open) return
@@ -91,6 +93,7 @@ export function CaseDrawer({
 
   useEffect(() => {
     if (!open) return
+    setRetainedCase(editingCase)
     if (editingCase) {
       setTitle(editingCase.title)
       setModuleId(editingCase.moduleId ?? '')
@@ -127,6 +130,7 @@ export function CaseDrawer({
   }, [open, editingCase, defaultModuleId, currentUser])
 
   if (!rendered) return null
+  const displayCase = open ? editingCase : retainedCase
 
   // 构建带层级前缀的模块下拉选项
   const modById = new Map(modules.map((m) => [m.id, m]))
@@ -301,17 +305,17 @@ export function CaseDrawer({
           </button>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            {editingCase && (
+            {displayCase && (
               <span className="shrink-0 rounded-md bg-[var(--fill)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-2)]">
-                {editingCase.caseCode}
+                {displayCase.caseCode}
               </span>
             )}
             <h2 className="truncate text-[15px] font-semibold text-[var(--text)]">
-              {editingCase ? t('editCase') : t('createCase')}
+              {displayCase ? t('editCase') : t('createCase')}
             </h2>
           </div>
 
-          {editingCase && (
+          {displayCase && (
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"

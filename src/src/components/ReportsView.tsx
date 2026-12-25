@@ -37,15 +37,22 @@ interface ReportsViewProps {
   onJumpToItem: (planId: string, itemId: string) => void
 }
 
+const reportSummaryCache = new Map<string, QualityReportSummary>()
+
 export function ReportsView({
   projectId,
   exportTrigger,
   onJumpToItem,
 }: ReportsViewProps) {
   const { t } = useLocale()
-  const [summary, setSummary] = useState<QualityReportSummary | null>(null)
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('')
-  const [loading, setLoading] = useState(true)
+  const initialCached = reportSummaryCache.get(String(projectId)) ?? null
+  const [summary, setSummary] = useState<QualityReportSummary | null>(
+    () => initialCached,
+  )
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(
+    () => initialCached?.selectedPlan?.id ?? '',
+  )
+  const [loading, setLoading] = useState(() => !initialCached)
   const [exporting, setExporting] = useState(false)
   const [notifyOpen, setNotifyOpen] = useState(false)
 
@@ -57,6 +64,7 @@ export function ReportsView({
         planId: selectedPlanId || null,
       })
       setSummary(res)
+      reportSummaryCache.set(String(projectId), res)
       if (!selectedPlanId && res.selectedPlan) {
         setSelectedPlanId(res.selectedPlan.id)
       }
@@ -68,7 +76,14 @@ export function ReportsView({
   }, [projectId, selectedPlanId])
 
   useEffect(() => {
-    setSelectedPlanId('')
+    const cached = reportSummaryCache.get(String(projectId)) ?? null
+    if (cached) {
+      setSummary(cached)
+      setSelectedPlanId(cached.selectedPlan?.id ?? '')
+    } else {
+      setSummary(null)
+      setSelectedPlanId('')
+    }
   }, [projectId])
 
   useEffect(() => {

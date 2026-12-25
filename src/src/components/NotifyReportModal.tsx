@@ -38,12 +38,21 @@ export function NotifyReportModal({
   const [selectedUsers, setSelectedUsers] = useState<Array<UserLite>>([])
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
+  // 退出动画期间保留最后一份 plan，避免关闭时内容瞬间塌陷
+  const [retainedPlan, setRetainedPlan] = useState<TestPlan | null>(plan)
+
+  useEffect(() => {
+    if (plan) {
+      setRetainedPlan(plan)
+    }
+  }, [plan])
 
   useEffect(() => {
     if (!open) return
     setSelectedGroupIds([])
     setSelectedUsers([])
     setNote('')
+    setGroupQuery('')
     let cancelled = false
     setLoadingGroups(true)
     void fetchDooTaskGroups()
@@ -61,7 +70,8 @@ export function NotifyReportModal({
     }
   }, [open])
 
-  if (!rendered || !plan) return null
+  const displayPlan = plan ?? retainedPlan
+  if (!rendered || !displayPlan) return null
 
   const filteredGroups = groupQuery.trim()
     ? groups.filter((g) =>
@@ -86,14 +96,14 @@ export function NotifyReportModal({
   }
 
   async function handleSend() {
-    if (!plan) return
+    if (!displayPlan) return
     if (selectedGroupIds.length === 0 && selectedUsers.length === 0) {
       await showToast('warning', '请至少选择一个 DooTask 群组或接收成员')
       return
     }
     setSending(true)
     try {
-      const res = await notifyPlanReportApi(plan.id, {
+      const res = await notifyPlanReportApi(displayPlan.id, {
         dialogIds: selectedGroupIds,
         userIds: selectedUsers.map((u) => u.userid),
         note: note.trim() || undefined,
@@ -117,7 +127,7 @@ export function NotifyReportModal({
     }
   }
 
-  const s = plan.stats
+  const s = displayPlan.stats
 
   return (
     <div
@@ -164,7 +174,7 @@ export function NotifyReportModal({
           <div className="rounded-2xl bg-[var(--block-2)] p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[var(--text)]">
-                {plan.title}（{plan.version}）
+                {displayPlan.title}（{displayPlan.version}）
               </span>
               <VerdictBadge verdict={s.verdict} />
             </div>

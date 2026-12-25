@@ -87,6 +87,11 @@ function buildModuleTree(modules: Array<TestModule>): Array<TreeNode> {
   return roots
 }
 
+const casesCache = new Map<
+  number,
+  { modules: Array<TestModule>; cases: Array<TestCase>; allCount: number }
+>()
+
 export function CasesView({
   projectId,
   projectName,
@@ -95,10 +100,16 @@ export function CasesView({
   onDataChanged,
 }: CasesViewProps) {
   const { t } = useLocale()
-  const [modules, setModules] = useState<Array<TestModule>>([])
-  const [cases, setCases] = useState<Array<TestCase>>([])
-  const [allCount, setAllCount] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const initialCached = casesCache.get(projectId)
+  const [modules, setModules] = useState<Array<TestModule>>(
+    () => initialCached?.modules ?? [],
+  )
+  const [cases, setCases] = useState<Array<TestCase>>(
+    () => initialCached?.cases ?? [],
+  )
+  const [allCount, setAllCount] = useState(() => initialCached?.allCount ?? 0)
+  const [loading, setLoading] = useState(() => !initialCached)
+  const [hasLoaded, setHasLoaded] = useState(() => Boolean(initialCached))
 
   // 筛选
   const [selectedModuleId, setSelectedModuleId] = useState<string>('all')
@@ -118,10 +129,19 @@ export function CasesView({
   const [importOpen, setImportOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
 
-  // 切换项目时复位筛选与选中
+  // 切换项目时复位筛选与选中，若有缓存则立即回填避免闪屏
   useEffect(() => {
     setSelectedModuleId('all')
     setSelectedIds(new Set())
+    const cached = casesCache.get(projectId)
+    if (cached) {
+      setModules(cached.modules)
+      setCases(cached.cases)
+      setAllCount(cached.allCount)
+      setHasLoaded(true)
+    } else {
+      setHasLoaded(false)
+    }
   }, [projectId])
 
   // 响应顶栏主 CTA「新建用例」
@@ -141,9 +161,25 @@ export function CasesView({
         caseType: typeFilter,
         keyword,
       })
-      setCases(res.items ?? [])
-      setModules(res.modules ?? [])
-      setAllCount(res.allProjectCasesCount ?? res.items.length)
+      const nextCases = res.items ?? []
+      const nextModules = res.modules ?? []
+      const nextAllCount = res.allProjectCasesCount ?? nextCases.length
+      setCases(nextCases)
+      setModules(nextModules)
+      setAllCount(nextAllCount)
+      setHasLoaded(true)
+      if (
+        selectedModuleId === 'all' &&
+        priorityFilter === 'all' &&
+        typeFilter === 'all' &&
+        !keyword.trim()
+      ) {
+        casesCache.set(projectId, {
+          modules: nextModules,
+          cases: nextCases,
+          allCount: nextAllCount,
+        })
+      }
     } catch (err) {
       await showToast('error', (err as Error).message)
     } finally {
@@ -625,8 +661,8 @@ export function CasesView({
           </div>
         )}
 
-        {/* 加载/空态 */}
-        {loading ? (
+        {/* 加载/空态：已有缓存或已加载数据时静默刷新，不闪出全屏骨架屏 */}
+        {loading && !hasLoaded ? (
           <div className="space-y-2">
             {[1, 2, 3, 4].map((i) => (
               <div

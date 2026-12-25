@@ -284,7 +284,7 @@ function TestHubAppPage() {
       </div>
 
       {/* 主滚动容器 */}
-      <main className="th-safe-bottom flex-1 overflow-y-auto px-4 py-3 md:px-6">
+      <main className="th-safe-bottom flex-1 overflow-y-auto px-4 py-4 md:px-6">
         {authBlocked ? (
           <div className="mx-auto mt-10 max-w-md rounded-2xl bg-[var(--block)] p-6 text-center">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary-text)]">

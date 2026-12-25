@@ -58,6 +58,8 @@ interface PlanWorkbenchProps {
   onChanged: () => void
 }
 
+const planDetailCache = new Map<string, TestPlan>()
+
 export function PlanWorkbench({
   planId,
   initialItemId,
@@ -68,8 +70,9 @@ export function PlanWorkbench({
   // 子页面返回拦截：escape=false 使桌面 Esc 仅关闭弹层不退出工作台，移动端返回键退出
   useBackLayer(true, onBack, { escape: false })
 
-  const [plan, setPlan] = useState<TestPlan | null>(null)
-  const [loading, setLoading] = useState(true)
+  const cachedPlan = planDetailCache.get(planId) ?? null
+  const [plan, setPlan] = useState<TestPlan | null>(() => cachedPlan)
+  const [loading, setLoading] = useState(() => !cachedPlan)
   const [statusFilter, setStatusFilter] = useState<ExecutionStatus | 'all'>('all')
   const [search, setSearch] = useState('')
   const [activeItemId, setActiveItemId] = useState<string | null>(
@@ -101,6 +104,7 @@ export function PlanWorkbench({
     setLoading(true)
     try {
       const res = await fetchPlanDetail(planId)
+      planDetailCache.set(planId, res.plan)
       setPlan(res.plan)
       const items = res.plan.items ?? []
       setActiveItemId((prev) => {
@@ -397,7 +401,7 @@ export function PlanWorkbench({
     }
   }
 
-  if (loading || !plan) {
+  if (loading && !plan) {
     return (
       <div className="space-y-3">
         <div className="h-24 animate-pulse rounded-2xl bg-[var(--block)]" />
@@ -405,6 +409,7 @@ export function PlanWorkbench({
       </div>
     )
   }
+  if (!plan) return null
 
   const s = plan.stats
   const statusFilters: Array<{ id: ExecutionStatus | 'all'; count: number }> = [

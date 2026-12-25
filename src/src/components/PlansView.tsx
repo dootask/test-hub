@@ -48,6 +48,8 @@ interface PlansViewProps {
   onDataChanged: () => void
 }
 
+const plansCache = new Map<string, Array<TestPlan>>()
+
 export function PlansView({
   projectId,
   projects,
@@ -60,13 +62,28 @@ export function PlansView({
   onDataChanged,
 }: PlansViewProps) {
   const { t } = useLocale()
-  const [plans, setPlans] = useState<Array<TestPlan>>([])
-  const [loading, setLoading] = useState(true)
+  const cacheKey = String(projectId)
+  const initialCached = plansCache.get(cacheKey)
+  const [plans, setPlans] = useState<Array<TestPlan>>(
+    () => initialCached ?? [],
+  )
+  const [loading, setLoading] = useState(() => !initialCached)
+  const [hasLoaded, setHasLoaded] = useState(() => Boolean(initialCached))
   const [statusFilter, setStatusFilter] = useState<PlanStatus | 'all'>('all')
   const [keyword, setKeyword] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [notifyPlan, setNotifyPlan] = useState<TestPlan | null>(null)
   const [exportingId, setExportingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const cached = plansCache.get(String(projectId))
+    if (cached) {
+      setPlans(cached)
+      setHasLoaded(true)
+    } else {
+      setHasLoaded(false)
+    }
+  }, [projectId])
 
   useEffect(() => {
     if (createTrigger <= 0) return
@@ -81,7 +98,12 @@ export function PlansView({
         status: statusFilter,
         keyword,
       })
-      setPlans(res.items ?? [])
+      const next = res.items ?? []
+      setPlans(next)
+      setHasLoaded(true)
+      if (statusFilter === 'all' && !keyword.trim()) {
+        plansCache.set(String(projectId), next)
+      }
     } catch (err) {
       await showToast('error', (err as Error).message)
     } finally {
@@ -169,7 +191,7 @@ export function PlansView({
         </div>
       </div>
 
-      {loading ? (
+      {loading && !hasLoaded ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {[1, 2].map((i) => (
             <div

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -55,6 +55,19 @@ export function ImportCasesModal({
   const [importing, setImporting] = useState(false)
   const [downloadingTpl, setDownloadingTpl] = useState(false)
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null)
+
+  // 仅在重新打开时复位预览与默认目标模块，退出动画期间保留内容防塌陷
+  useEffect(() => {
+    if (!open) return
+    setPreview(null)
+    setTargetModuleId(
+      defaultModuleId &&
+        defaultModuleId !== 'all' &&
+        defaultModuleId !== 'unassigned'
+        ? defaultModuleId
+        : '',
+    )
+  }, [open, defaultModuleId])
 
   if (!rendered) return null
 
@@ -123,7 +136,6 @@ export function ImportCasesModal({
         })),
       })
       await showToast('success', `成功导入 ${res.createdCount} 条测试用例`)
-      setPreview(null)
       onImported()
       onClose()
     } catch (err) {
