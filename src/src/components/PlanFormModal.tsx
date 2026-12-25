@@ -369,7 +369,7 @@ export function PlanFormModal({
                         onClick={() => togglePriority(p)}
                         className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition ${
                           on
-                            ? 'bg-[var(--primary-soft)] text-[var(--primary-text)] ring-1 ring-[var(--brand)]'
+                            ? 'bg-[var(--primary-soft)] text-[var(--primary-text)] ring-1 ring-inset ring-[var(--brand)]'
                             : 'bg-[var(--block)] text-[var(--text-2)]'
                         }`}
                       >

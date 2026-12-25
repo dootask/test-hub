@@ -584,7 +584,7 @@ export function PlanWorkbench({
                     }}
                     className={`w-full rounded-xl p-2.5 text-left transition ${
                       isSelected
-                        ? 'bg-[var(--primary-soft)] ring-1 ring-[var(--brand)]'
+                        ? 'bg-[var(--primary-soft)] ring-1 ring-inset ring-[var(--brand)]'
                         : 'bg-[var(--block-2)] th-hover-block'
                     }`}
                   >
@@ -833,7 +833,7 @@ export function PlanWorkbench({
               <div
                 className={`space-y-2.5 rounded-2xl p-3.5 ${
                   isIssueState
-                    ? 'bg-[var(--danger-soft)]/60 ring-1 ring-[var(--danger)]/35'
+                    ? 'bg-[var(--danger-soft)]/60 ring-1 ring-inset ring-[var(--danger)]/35'
                     : 'bg-[var(--block-2)]'
                 }`}
               >

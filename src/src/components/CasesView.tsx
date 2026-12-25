@@ -625,30 +625,28 @@ export function CasesView({
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-28">
-                <AppSelect
-                  variant="pill"
-                  value={batchPriorityVal}
-                  onValueChange={(v) => void handleBatchPriority(v)}
-                  placeholder={t('batchPriority')}
-                  options={CASE_PRIORITIES.map((p) => ({
-                    value: p,
-                    label: `设为 ${p}`,
-                  }))}
-                />
-              </div>
-              <div className="w-36">
-                <AppSelect
-                  variant="pill"
-                  value={batchMoveVal}
-                  onValueChange={(v) => void handleBatchMove(v)}
-                  placeholder={t('batchMoveModule')}
-                  options={[
-                    { value: '__unassigned__', label: t('unassignedModule') },
-                    ...modules.map((m) => ({ value: m.id, label: m.name })),
-                  ]}
-                />
-              </div>
+              <AppSelect
+                variant="pill"
+                value={batchPriorityVal}
+                onValueChange={(v) => void handleBatchPriority(v)}
+                placeholder={t('batchPriority')}
+                className="max-w-[180px]"
+                options={CASE_PRIORITIES.map((p) => ({
+                  value: p,
+                  label: `设为 ${p}`,
+                }))}
+              />
+              <AppSelect
+                variant="pill"
+                value={batchMoveVal}
+                onValueChange={(v) => void handleBatchMove(v)}
+                placeholder={t('batchMoveModule')}
+                className="max-w-[180px]"
+                options={[
+                  { value: '__unassigned__', label: t('unassignedModule') },
+                  ...modules.map((m) => ({ value: m.id, label: m.name })),
+                ]}
+              />
               <button
                 type="button"
                 onClick={() => void handleBatchDelete()}
@@ -825,7 +823,7 @@ export function CasesView({
                       setDrawerOpen(true)
                     }}
                     className={`rounded-2xl bg-[var(--block)] p-3.5 transition ${
-                      checked ? 'ring-2 ring-[var(--brand)]' : ''
+                      checked ? 'ring-2 ring-inset ring-[var(--brand)]' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
