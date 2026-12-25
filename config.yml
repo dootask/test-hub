@@ -1,0 +1,19 @@
+name:
+  en: Test Hub & QA
+  zh: 测试用例与发版质检
+description:
+  en: Lightweight Jira Xray / TestRail for DooTask with project-linked test case library, release test plans, immersive execution workbench, one-click Bug task sync, and Excel (.xlsx) import/export.
+  zh: 轻量级测试用例与发版质检平台，补齐 DooTask 产研闭环：关联项目用例目录树、发版测试计划与沉浸式执行工作台、失败一键提 Bug 双向追踪、Excel（.xlsx）批量导入导出与群机器人验收报告。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/test-hub
+tags:
+  - 测试用例
+  - 质量保障
+  - 发版质检
+  - 缺陷追踪
+  - test-hub
+  - qa
+categories:
+  - project
+  - productivity
