@@ -1,11 +1,13 @@
 # Node / Build
 node_modules/
-.output/
-.nitro/
-.tanstack/
 dist/
 coverage/
 *.log
+
+# MoonBit build & cache
+_build/
+.mooncakes/
+target/
 
 # Local SQLite data
 src/data/
