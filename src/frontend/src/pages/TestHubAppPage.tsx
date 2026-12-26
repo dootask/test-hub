@@ -195,7 +195,7 @@ export function TestHubAppPage() {
       <header className="th-header flex shrink-0 items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-xs" style={{ backgroundColor: '#38B28B' }}>
               <ClipboardCheck className="h-4 w-4" />
             </span>
             <h1 className="truncate text-[15px] font-semibold tracking-tight text-foreground">

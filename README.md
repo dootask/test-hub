@@ -1,10 +1,38 @@
-# Test Hub & QA (`test-hub`)
+# Test Hub & QA
 
-A lightweight Jira Xray / TestRail plugin built natively for **DooTask** (protocol v2), closing the loop between product requirements, test case management, release test runs, Bug tracking, and release quality reports.
+Designed for QA and product teams to organize reusable test suites, track release test runs, and file bugs straight into DooTask.
+
+<!-- github-only-start -->
+![Test Hub & QA Preview](docs/preview.png)
+<!-- github-only-end -->
 
 ## Key Features
 
-- **Project-Linked Test Case Library**: Switch between real DooTask projects, organize test cases in multi-level module trees, edit structured steps & expected results, batch update/move/delete, quick duplicate, and import/export real `.xlsx` spreadsheets with a downloadable template.
-- **Test Plans & Immersive Execution Workbench**: Snapshot cases by module or priority before every release (editing library cases never mutates historical runs). Execute step-by-step with one-click Pass / Fail / Block / Skip and auto-advance to the next untested case, accompanied by a live 5-color progress bar.
-- **One-Click Bug Task & Bidirectional Tracking**: Trigger DooTask native `addTask` directly from any failed or blocked case with pre-filled reproduction steps and actual results, or bind existing DooTask tasks and sync their completion status in real time.
-- **Release Quality Reports & Group Notifications**: Automatic release gate verdicts (`Pass` / `At Risk` / `Block Release` on unresolved P0 failures), module health breakdown, dual-sheet `.xlsx` report export, and one-click bot report push to DooTask project groups or members with `.open-micro-app` deep links.
+- **Structured Test Case Library**: Organize cases by module with preconditions, steps, expected results, and priorities.
+- **Release Test Plans**: Assemble version-specific test runs and record Pass, Fail, or Blocked outcomes swiftly.
+- **One-Click Bug Escalation**: Turn failed test executions directly into DooTask bug tasks with reproduction steps attached.
+- **Excel Import & Export**: Bulk-import existing test cases from spreadsheets and export execution reports.
+- **Release Quality Overview**: Track pass rates, blockers, and remaining coverage before every release.
+
+## Ideal For
+
+- QA Teams: maintain regression suites and standardize pre-release verification
+- Product Managers: review release readiness and open blockers at a glance
+- Developers: receive structured bug tasks with clear reproduction steps
+
+## Quick Start
+
+1. Build module folders in the Case Library and create or import your test cases.
+2. Create a Test Plan for an upcoming release and assign cases to testers.
+3. Record execution results and escalate any failed case into a DooTask bug task in one click.
+
+<!-- github-only-start -->
+---
+
+## About DooTask
+
+This plugin is built for **[DooTask](https://github.com/kuaifan/dootask)**, an open-source project collaboration and team messaging platform. Install it with one click from the DooTask App Store.
+
+- Main Repository: [https://github.com/kuaifan/dootask](https://github.com/kuaifan/dootask)
+- Website: [https://www.dootask.com](https://www.dootask.com)
+<!-- github-only-end -->
