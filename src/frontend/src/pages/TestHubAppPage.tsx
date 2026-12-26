@@ -297,18 +297,18 @@ export function TestHubAppPage() {
             {/* 顶部 DooTask 项目切换器（进入执行工作台时收起，最大化沉浸空间） */}
             {!(tab === 'plans' && activePlanId) && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--block)] text-[var(--primary-text)]">
+                <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--block)] text-[var(--primary-text)] md:h-8 md:w-8">
                     <FolderKanban className="h-3.5 w-3.5" />
                   </span>
-                  <div className="w-56 sm:w-64">
+                  <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
                     <AppSelect
                       variant="pill"
                       value={String(selectedProjectId)}
                       onValueChange={(v) => setSelectedProjectId(Number(v))}
                       options={projectOptions}
                       active
-                      className="h-8 w-full"
+                      className="w-full"
                     />
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   AlertOctagon,
   AlertTriangle,
@@ -8,7 +9,11 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
-import { openUserCardSafe } from '#/lib/dootask'
+import {
+  fetchUserProfileCached,
+  getCachedUserProfile,
+  openUserCardSafe,
+} from '#/lib/dootask'
 import { useLocale } from '#/lib/i18n'
 import type {
   CasePriority,
@@ -186,6 +191,105 @@ export function FiveColorProgressBar({
   )
 }
 
+const AVATAR_BG_PALETTE = [
+  '#52a853',
+  '#3b82f6',
+  '#f59e0b',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#6366f1',
+  '#f97316',
+]
+
+function pickAvatarColor(userid?: number | null, name?: string): string {
+  if (userid && userid > 0) {
+    return AVATAR_BG_PALETTE[Math.abs(userid) % AVATAR_BG_PALETTE.length]
+  }
+  const s = name || '?'
+  let hash = 0
+  for (let i = 0; i < s.length; i += 1) {
+    hash = (hash * 31 + s.charCodeAt(i)) | 0
+  }
+  return AVATAR_BG_PALETTE[Math.abs(hash) % AVATAR_BG_PALETTE.length]
+}
+
+export function UserAvatar({
+  userid,
+  name,
+  avatar,
+  size = 'sm',
+}: {
+  userid?: number | null
+  name: string
+  avatar?: string
+  size?: 'xs' | 'sm' | 'md'
+}) {
+  const [hydratedAvatar, setHydratedAvatar] = useState<string>(() => {
+    if (avatar) return avatar
+    if (userid && userid > 0) {
+      return getCachedUserProfile(userid)?.avatar ?? ''
+    }
+    return ''
+  })
+  const [imgFailed, setImgFailed] = useState(false)
+
+  useEffect(() => {
+    setImgFailed(false)
+    if (avatar) {
+      setHydratedAvatar(avatar)
+      return
+    }
+    if (!userid || userid <= 0) {
+      setHydratedAvatar('')
+      return
+    }
+    const cached = getCachedUserProfile(userid)
+    if (cached !== undefined) {
+      setHydratedAvatar(cached?.avatar ?? '')
+      return
+    }
+    let cancelled = false
+    void fetchUserProfileCached(userid).then((profile) => {
+      if (!cancelled && profile?.avatar) {
+        setHydratedAvatar(profile.avatar)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [userid, avatar])
+
+  const effectiveSrc = avatar || hydratedAvatar
+  const initial = (name || '?').trim().slice(0, 1).toUpperCase() || '?'
+  const sizeCls =
+    size === 'xs'
+      ? 'h-4 w-4 text-[9px]'
+      : size === 'md'
+        ? 'h-6 w-6 text-[11px]'
+        : 'h-5 w-5 text-[10px]'
+
+  if (effectiveSrc && !imgFailed) {
+    return (
+      <img
+        src={effectiveSrc}
+        alt={name}
+        onError={() => setImgFailed(true)}
+        className={`${sizeCls} shrink-0 rounded-full object-cover`}
+      />
+    )
+  }
+
+  return (
+    <span
+      className={`inline-flex ${sizeCls} shrink-0 items-center justify-center rounded-full font-semibold text-white select-none`}
+      style={{ backgroundColor: pickAvatarColor(userid, name) }}
+    >
+      {initial}
+    </span>
+  )
+}
+
 export function UserChip({
   userid,
   name,
@@ -195,7 +299,6 @@ export function UserChip({
   name: string
   avatar?: string
 }) {
-  const initial = (name || '?').slice(0, 1).toUpperCase()
   const clickable = Boolean(userid && userid > 0)
 
   return (
@@ -206,21 +309,11 @@ export function UserChip({
         e.stopPropagation()
         if (userid) void openUserCardSafe(userid)
       }}
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-full text-left text-xs text-[var(--text-2)] transition ${
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full text-left text-xs text-[var(--text-2)] transition ${
         clickable ? 'hover:text-[var(--text)]' : 'cursor-default'
       }`}
     >
-      {avatar ? (
-        <img
-          src={avatar}
-          alt={name}
-          className="h-5 w-5 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary-text)]">
-          {initial}
-        </span>
-      )}
+      <UserAvatar userid={userid} name={name} avatar={avatar} size="sm" />
       <span className="truncate">{name || '-'}</span>
     </button>
   )

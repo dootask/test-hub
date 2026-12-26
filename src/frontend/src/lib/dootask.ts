@@ -11,6 +11,7 @@ import {
   connectBackLayers,
   connectStandaloneEscape,
 } from '#/lib/back-intercept'
+import { textToTaskHtml } from '#/lib/domain'
 import { connectHostLayout } from '#/lib/host-layout'
 import { normalizeLocale, setAppLocale } from '#/lib/i18n'
 import type { UserLite } from '#/lib/types'
@@ -149,17 +150,28 @@ export function DooTaskProvider({ children }: { children: React.ReactNode }) {
           }),
         )
 
+        const resolvedHostUser = user
+          ? {
+              userid: Number(user.userid),
+              nickname: user.nickname,
+              email: user.email,
+              userimg: user.userimg,
+            }
+          : null
+        if (resolvedHostUser && resolvedHostUser.userid > 0) {
+          seedUserProfileCache({
+            userid: resolvedHostUser.userid,
+            nickname:
+              resolvedHostUser.nickname || `用户#${resolvedHostUser.userid}`,
+            email: resolvedHostUser.email,
+            avatar: resolvedHostUser.userimg || undefined,
+          })
+        }
+
         setState({
           status: 'ready',
           hosted: true,
-          hostUser: user
-            ? {
-                userid: Number(user.userid),
-                nickname: user.nickname,
-                email: user.email,
-                userimg: user.userimg,
-              }
-            : null,
+          hostUser: resolvedHostUser,
           theme: resolvedTheme,
         })
       } catch {
@@ -255,6 +267,84 @@ export async function promptInput(options: {
   return res === null ? null : res
 }
 
+// ---- 用户基础资料缓存与合并批量拉取（fetchUsers -> /api/users/basic） ----
+
+const userProfileCache = new Map<number, UserLite | null>()
+let pendingUserIds = new Set<number>()
+let pendingResolvers: Array<() => void> = []
+let flushTimer: ReturnType<typeof setTimeout> | null = null
+
+export function seedUserProfileCache(profile: UserLite): void {
+  if (!profile.userid || profile.userid <= 0) return
+  const prev = userProfileCache.get(profile.userid)
+  userProfileCache.set(profile.userid, {
+    userid: profile.userid,
+    nickname: profile.nickname || prev?.nickname || `用户#${profile.userid}`,
+    email: profile.email || prev?.email,
+    avatar: profile.avatar || prev?.avatar,
+  })
+}
+
+export function getCachedUserProfile(userid: number): UserLite | null | undefined {
+  if (!userid || userid <= 0) return null
+  return userProfileCache.get(userid)
+}
+
+export async function fetchUserProfileCached(
+  userid: number,
+): Promise<UserLite | null> {
+  if (!userid || userid <= 0) return null
+  if (userProfileCache.has(userid)) {
+    return userProfileCache.get(userid) ?? null
+  }
+  const tools = await getHostedTools()
+  if (!tools) return null
+
+  pendingUserIds.add(userid)
+  await new Promise<void>((resolve) => {
+    pendingResolvers.push(resolve)
+    if (!flushTimer) {
+      flushTimer = setTimeout(async () => {
+        const batch = Array.from(pendingUserIds)
+        const resolvers = pendingResolvers
+        pendingUserIds = new Set()
+        pendingResolvers = []
+        flushTimer = null
+        try {
+          const profiles = await tools.fetchUsers(batch).catch(() => [])
+          const found = new Set<number>()
+          for (const p of profiles) {
+            const id = Number(p.userid)
+            if (id > 0) {
+              found.add(id)
+              seedUserProfileCache({
+                userid: id,
+                nickname: p.nickname || `用户#${id}`,
+                email: p.email,
+                avatar: p.userimg || undefined,
+              })
+            }
+          }
+          for (const id of batch) {
+            if (!found.has(id) && !userProfileCache.has(id)) {
+              userProfileCache.set(id, null)
+            }
+          }
+        } catch {
+          for (const id of batch) {
+            if (!userProfileCache.has(id)) {
+              userProfileCache.set(id, null)
+            }
+          }
+        } finally {
+          for (const r of resolvers) r()
+        }
+      }, 16)
+    }
+  })
+  return userProfileCache.get(userid) ?? null
+}
+
 export async function pickDooTaskUsers(options?: {
   selected?: Array<number>
   max?: number
@@ -272,15 +362,58 @@ export async function pickDooTaskUsers(options?: {
     const map = new Map(profiles.map((u) => [Number(u.userid), u]))
     return ids.map((id) => {
       const u = map.get(id)
-      return {
+      const cached = userProfileCache.get(id)
+      const item: UserLite = {
         userid: id,
-        nickname: u?.nickname || `用户#${id}`,
-        email: u?.email,
-        avatar: u?.userimg,
+        nickname: u?.nickname || cached?.nickname || `用户#${id}`,
+        email: u?.email || cached?.email,
+        avatar: u?.userimg || cached?.avatar || undefined,
       }
+      seedUserProfileCache(item)
+      return item
     })
   } catch {
     return null
+  }
+}
+
+export type PickGroupsResult =
+  | { status: 'picked'; groupIds: Array<number> }
+  | { status: 'cancelled' }
+  | { status: 'unsupported' }
+
+export async function pickDooTaskGroups(options?: {
+  selected?: Array<number>
+  max?: number
+  title?: string
+}): Promise<PickGroupsResult> {
+  const tools = await getHostedTools()
+  if (!tools) return { status: 'unsupported' }
+  try {
+    const res = await tools.selectUsers({
+      includeGroups: true,
+      onlyGroups: true,
+      selected: options?.selected,
+      max: options?.max,
+      title: options?.title,
+    })
+    const groupIds = Array.from(
+      new Set(
+        (res.groups ?? [])
+          .map((id) => Number(id))
+          .filter((n) => Number.isFinite(n) && n > 0),
+      ),
+    )
+    return { status: 'picked', groupIds }
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : ''
+    if (code === 'unsupported') {
+      return { status: 'unsupported' }
+    }
+    return { status: 'cancelled' }
   }
 }
 
@@ -303,9 +436,13 @@ export async function openDooTaskAddTask(params: {
   const tools = await getHostedTools()
   if (!tools) return 'unsupported'
   try {
+    const trimmed = params.content.trim()
+    const htmlContent = trimmed.startsWith('<p>')
+      ? params.content
+      : textToTaskHtml(params.content)
     await tools.addTask({
       name: params.name,
-      content: params.content,
+      content: htmlContent,
       ...(params.projectId && params.projectId > 0
         ? { projectId: params.projectId }
         : {}),

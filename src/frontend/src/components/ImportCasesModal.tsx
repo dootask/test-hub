@@ -207,9 +207,9 @@ export function ImportCasesModal({
               type="button"
               disabled={downloadingTpl}
               onClick={handleDownloadTemplate}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)] md:h-8"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               <span>{downloadingTpl ? '生成中...' : t('downloadTemplate')}</span>
             </button>
           </div>
@@ -314,7 +314,7 @@ export function ImportCasesModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-8 items-center justify-center rounded-full bg-[var(--fill-button)] px-4 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)]"
+            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] md:h-8 md:text-[13px]"
           >
             {t('cancel')}
           </button>
@@ -322,7 +322,7 @@ export function ImportCasesModal({
             type="button"
             disabled={!preview || preview.validRows === 0 || importing}
             onClick={handleCommit}
-            className="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50 md:h-8 md:text-[13px]"
           >
             {importing
               ? '导入中...'

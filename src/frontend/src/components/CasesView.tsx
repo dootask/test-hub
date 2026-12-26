@@ -548,31 +548,31 @@ export function CasesView({
                   options={mobileModuleOptions}
                   variant="pill"
                   active={selectedModuleId !== 'all'}
-                  className="h-8 w-full"
+                  className="w-full"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => void handleAddModule(null)}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block"
+                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block md:h-8"
               >
-                <FolderPlus className="h-3.5 w-3.5" />
+                <FolderPlus className="h-3.5 w-3.5 shrink-0" />
                 <span>模块</span>
               </button>
             </div>
 
-            <div className="relative min-w-[180px] flex-1 md:max-w-xs">
+            <div className="relative w-full md:min-w-[200px] md:max-w-xs md:flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
               <input
                 type="text"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder={t('searchCasePlaceholder')}
-                className="th-input with-icon !rounded-full !bg-[var(--block)]"
+                className="th-input with-icon !h-9 !rounded-full !bg-[var(--block)] md:!h-8"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <AppSelect
                 variant="pill"
                 value={priorityFilter}
@@ -590,22 +590,22 @@ export function CasesView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block hover:text-[var(--text)]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block hover:text-[var(--text)] md:h-8"
             >
-              <Upload className="h-3.5 w-3.5 text-[var(--primary-text)]" />
+              <Upload className="h-3.5 w-3.5 shrink-0 text-[var(--primary-text)]" />
               <span>{t('importExcel')}</span>
             </button>
             <button
               type="button"
               disabled={exporting}
               onClick={handleExportExcel}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block hover:text-[var(--text)] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-block hover:text-[var(--text)] disabled:opacity-50 md:h-8"
             >
-              <Download className="h-3.5 w-3.5 text-[var(--primary-text)]" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-[var(--primary-text)]" />
               <span>{exporting ? '导出中...' : t('exportExcel')}</span>
             </button>
           </div>
@@ -630,7 +630,6 @@ export function CasesView({
                 value={batchPriorityVal}
                 onValueChange={(v) => void handleBatchPriority(v)}
                 placeholder={t('batchPriority')}
-                className="max-w-[180px]"
                 options={CASE_PRIORITIES.map((p) => ({
                   value: p,
                   label: `设为 ${p}`,
@@ -641,7 +640,7 @@ export function CasesView({
                 value={batchMoveVal}
                 onValueChange={(v) => void handleBatchMove(v)}
                 placeholder={t('batchMoveModule')}
-                className="max-w-[180px]"
+                className="max-w-[200px]"
                 options={[
                   { value: '__unassigned__', label: t('unassignedModule') },
                   ...modules.map((m) => ({ value: m.id, label: m.name })),
@@ -650,9 +649,9 @@ export function CasesView({
               <button
                 type="button"
                 onClick={() => void handleBatchDelete()}
-                className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--danger)] px-3 text-xs font-medium text-white transition hover:bg-[var(--danger-hover)]"
+                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--danger)] px-3 text-xs font-medium text-white transition hover:bg-[var(--danger-hover)] md:h-8"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('batchDelete')}</span>
               </button>
             </div>
@@ -685,16 +684,16 @@ export function CasesView({
                   setEditingCase(null)
                   setDrawerOpen(true)
                 }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition th-hover-primary"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition th-hover-primary md:h-8 md:text-[13px]"
               >
                 <span>{t('newCase')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setImportOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--fill-button)] px-4 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)]"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] md:h-8 md:text-[13px]"
               >
-                <Upload className="h-3.5 w-3.5" />
+                <Upload className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('importExcel')}</span>
               </button>
             </div>

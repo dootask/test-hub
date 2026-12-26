@@ -39,7 +39,7 @@ export function AppSelect({
 
   const triggerClass =
     variant === 'pill'
-      ? `inline-flex h-7 items-center justify-between gap-1.5 rounded-full px-3 text-xs font-medium outline-none transition-colors whitespace-nowrap select-none disabled:opacity-50 ${
+      ? `inline-flex h-9 md:h-8 items-center justify-between gap-1.5 rounded-full px-3 text-xs font-medium outline-none transition-colors whitespace-nowrap select-none disabled:opacity-50 ${
           isPillActive
             ? 'bg-[var(--primary-soft)] text-[var(--primary-text)] hover:bg-[var(--primary-soft-hover)]'
             : 'bg-[var(--block)] text-[var(--text-2)] th-hover-block hover:text-[var(--text)]'

@@ -21,6 +21,7 @@ import { useBackLayer } from '#/lib/back-intercept'
 import { CASE_PRIORITIES, CASE_TYPES } from '#/lib/domain'
 import {
   confirmAction,
+  fetchUserProfileCached,
   pickDooTaskUsers,
   showToast,
 } from '#/lib/dootask'
@@ -128,6 +129,19 @@ export function CaseDrawer({
       setOwnerAvatar(currentUser?.avatar ?? '')
     }
   }, [open, editingCase, defaultModuleId, currentUser])
+
+  useEffect(() => {
+    if (!open || !ownerId || ownerId <= 0 || ownerAvatar) return
+    let cancelled = false
+    void fetchUserProfileCached(ownerId).then((profile) => {
+      if (!cancelled && profile?.avatar) {
+        setOwnerAvatar(profile.avatar)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, ownerId, ownerAvatar])
 
   if (!rendered) return null
   const displayCase = open ? editingCase : retainedCase
@@ -362,7 +376,7 @@ export function CaseDrawer({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                     {t('fieldModule')}
                   </label>
@@ -372,7 +386,7 @@ export function CaseDrawer({
                     options={moduleOptions}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                     {t('fieldPriority')}
                   </label>
@@ -382,7 +396,7 @@ export function CaseDrawer({
                     options={priorityOptions}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                     {t('fieldType')}
                   </label>
@@ -395,11 +409,11 @@ export function CaseDrawer({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                     {t('fieldOwner')}
                   </label>
-                  <div className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 md:h-8 md:rounded-lg">
+                  <div className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 md:min-h-8 md:rounded-lg md:py-1">
                     <UserChip
                       userid={ownerId}
                       name={ownerName || `用户#${ownerId}`}
@@ -408,14 +422,14 @@ export function CaseDrawer({
                     <button
                       type="button"
                       onClick={handlePickOwner}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft)]"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft)]"
                     >
-                      <UserPlus className="h-3.5 w-3.5" />
+                      <UserPlus className="h-3.5 w-3.5 shrink-0" />
                       <span>{t('pickUser')}</span>
                     </button>
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                     {t('fieldTags')}
                   </label>
@@ -549,14 +563,14 @@ export function CaseDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--fill-button)] px-4 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)]"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] md:h-8 md:text-[13px]"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-9 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-60 md:h-8 md:text-[13px]"
             >
               {saving ? t('saving') : t('save')}
             </button>

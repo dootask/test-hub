@@ -266,6 +266,30 @@ export function computeModuleHealth(
     .sort((a, b) => b.failed + b.blocked - (a.failed + a.blocked) || b.total - a.total)
 }
 
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/** 将纯文本安全转换为 DooTask 任务描述所需的 HTML 段落（每行包 `<p>...</p>`，防 XSS） */
+export function textToTaskHtml(text: string): string {
+  const normalized = text.replace(/\r\n?/g, '\n')
+  return normalized
+    .split('\n')
+    .map((line) => {
+      if (line.trim() === '') return '<p><br></p>'
+      const escaped = escapeHtml(line).replace(/^ +/, (spaces) =>
+        '&nbsp;'.repeat(spaces.length),
+      )
+      return `<p>${escaped}</p>`
+    })
+    .join('')
+}
+
 export function buildBugTaskPrefill(params: {
   planTitle: string
   version: string
@@ -286,7 +310,7 @@ export function buildBugTaskPrefill(params: {
           .join('\n')
       : '（无结构化步骤）'
 
-  const content = [
+  const plainText = [
     `【来源测试计划】${planTitle}（${version}）`,
     `【关联用例】${item.caseCode} · ${item.title}`,
     `【所属模块】${item.modulePath || '未分组'} ｜ 【优先级】${item.priority} ｜ 【当前状态】${statusText}`,
@@ -303,7 +327,7 @@ export function buildBugTaskPrefill(params: {
 
   return {
     name: `[Bug] ${item.title}`,
-    content,
+    content: textToTaskHtml(plainText),
   }
 }
 

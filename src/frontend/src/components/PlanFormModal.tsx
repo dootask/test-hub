@@ -5,7 +5,11 @@ import { AppSelect } from '#/components/ui/AppSelect'
 import { createPlanApi, fetchCases } from '#/lib/api'
 import { useBackLayer } from '#/lib/back-intercept'
 import { CASE_PRIORITIES, addDaysToIsoDate, todayIsoDate } from '#/lib/domain'
-import { pickDooTaskUsers, showToast } from '#/lib/dootask'
+import {
+  fetchUserProfileCached,
+  pickDooTaskUsers,
+  showToast,
+} from '#/lib/dootask'
 import { useLocale } from '#/lib/i18n'
 import { useAnimatedPresence } from '#/lib/use-animated-presence'
 import type {
@@ -77,6 +81,19 @@ export function PlanFormModal({
     setSelectedPriorities(['P0', 'P1'])
     setSelectedCaseIds([])
   }, [open, defaultProjectId, currentUser])
+
+  useEffect(() => {
+    if (!open || !ownerId || ownerId <= 0 || ownerAvatar) return
+    let cancelled = false
+    void fetchUserProfileCached(ownerId).then((profile) => {
+      if (!cancelled && profile?.avatar) {
+        setOwnerAvatar(profile.avatar)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, ownerId, ownerAvatar])
 
   useEffect(() => {
     if (!open || !projectId) return
@@ -251,7 +268,7 @@ export function PlanFormModal({
         >
           <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                   计划名称 <span className="text-[var(--danger)]">*</span>
                 </label>
@@ -264,7 +281,7 @@ export function PlanFormModal({
                   className="th-input"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                   版本号 <span className="text-[var(--danger)]">*</span>
                 </label>
@@ -280,7 +297,7 @@ export function PlanFormModal({
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                   关联 DooTask 项目
                 </label>
@@ -290,7 +307,7 @@ export function PlanFormModal({
                   options={projectOptions}
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                   截止日期
                 </label>
@@ -303,11 +320,11 @@ export function PlanFormModal({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
                 计划负责人
               </label>
-              <div className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 md:h-8 md:rounded-lg">
+              <div className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 md:min-h-8 md:rounded-lg md:py-1">
                 <UserChip
                   userid={ownerId}
                   name={ownerName || `用户#${ownerId}`}
@@ -316,9 +333,9 @@ export function PlanFormModal({
                 <button
                   type="button"
                   onClick={handlePickOwner}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft)]"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft)]"
                 >
-                  <UserPlus className="h-3.5 w-3.5" />
+                  <UserPlus className="h-3.5 w-3.5 shrink-0" />
                   <span>{t('pickUser')}</span>
                 </button>
               </div>
@@ -454,14 +471,14 @@ export function PlanFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 items-center justify-center rounded-full bg-[var(--fill-button)] px-4 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)]"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] md:h-8 md:text-[13px]"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting || matchedCount === 0}
-              className="inline-flex h-8 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50 md:h-8 md:text-[13px]"
             >
               {submitting ? '创建中...' : `创建计划并冻结 ${matchedCount} 条用例`}
             </button>

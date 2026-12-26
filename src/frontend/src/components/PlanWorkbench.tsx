@@ -444,7 +444,7 @@ export function PlanWorkbench({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)] md:h-8 md:w-8"
               title={t('backToPlans')}
             >
               <ArrowLeft className="h-4 w-4" />
@@ -465,39 +465,39 @@ export function PlanWorkbench({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={syncingBugs}
               onClick={handleSyncBugs}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--fill)] px-2.5 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)]"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--fill)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)] md:h-8"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${syncingBugs ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 shrink-0 ${syncingBugs ? 'animate-spin' : ''}`}
               />
               <span className="hidden sm:inline">{t('syncBugStatus')}</span>
             </button>
             <button
               type="button"
               onClick={() => setNotifyOpen(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)]"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)] md:h-8"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-3.5 w-3.5 shrink-0" />
               <span>{t('pushReport')}</span>
             </button>
             <button
               type="button"
               disabled={exporting}
               onClick={handleExportXlsx}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--fill)] px-2.5 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)]"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--fill)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)] md:h-8"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Excel</span>
             </button>
             <button
               type="button"
               onClick={handleToggleComplete}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--fill)] px-2.5 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)]"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--fill)] px-3 text-xs font-medium text-[var(--text-2)] transition th-hover-fill hover:text-[var(--text)] md:h-8"
             >
               <span>{plan.status === 'completed' ? '重新激活' : '结束计划'}</span>
             </button>
@@ -550,7 +550,7 @@ export function PlanWorkbench({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="搜索编号、标题或模块..."
-              className="th-input with-icon !rounded-full"
+              className="th-input with-icon !h-9 !rounded-full md:!h-8"
             />
           </div>
 
@@ -853,21 +853,21 @@ export function PlanWorkbench({
                     <Bug className="h-4 w-4 text-[var(--danger-text)]" />
                     <span>{t('bugTrackingTitle')}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={handleCreateBugTask}
-                      className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--danger)] px-3 text-xs font-medium text-white transition hover:bg-[var(--danger-hover)]"
+                      className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--danger)] px-3 text-xs font-medium text-white transition hover:bg-[var(--danger-hover)] md:h-8"
                     >
-                      <Bug className="h-3.5 w-3.5" />
+                      <Bug className="h-3.5 w-3.5 shrink-0" />
                       <span>{t('createBugTask')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenLinkPanel}
-                      className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text)] transition th-hover-block"
+                      className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--block)] px-3 text-xs font-medium text-[var(--text)] transition th-hover-block md:h-8"
                     >
-                      <Link2 className="h-3.5 w-3.5 text-[var(--primary-text)]" />
+                      <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--primary-text)]" />
                       <span>{t('linkExistingBug')}</span>
                     </button>
                   </div>
@@ -899,7 +899,7 @@ export function PlanWorkbench({
                           onClick={() =>
                             void handleBindBugTask(Number(selectedTaskId))
                           }
-                          className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground disabled:opacity-50 md:h-8"
+                          className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 md:h-8 md:text-[13px]"
                         >
                           绑定任务
                         </button>
@@ -921,7 +921,7 @@ export function PlanWorkbench({
                         onClick={() =>
                           void handleBindBugTask(Number(manualTaskId.trim()))
                         }
-                        className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[var(--fill-button)] px-3.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--fill-button-hover)] disabled:opacity-50 md:h-8"
+                        className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] hover:bg-[var(--fill-button-hover)] disabled:opacity-50 md:h-8 md:text-[13px]"
                       >
                         按 ID 绑定
                       </button>

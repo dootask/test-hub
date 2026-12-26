@@ -245,7 +245,7 @@ export function ReportsView({
       <div className="rounded-2xl bg-[var(--block)] p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[var(--text-3)]">
+            <span className="shrink-0 text-xs font-medium text-[var(--text-3)]">
               报告对象
             </span>
             <div className="w-full sm:w-72">
@@ -255,7 +255,7 @@ export function ReportsView({
                 onValueChange={setSelectedPlanId}
                 options={planOptions}
                 active
-                className="h-8 w-full"
+                className="w-full"
               />
             </div>
           </div>
@@ -264,18 +264,18 @@ export function ReportsView({
             <button
               type="button"
               onClick={() => setNotifyOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition th-hover-primary"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition th-hover-primary md:h-8"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-3.5 w-3.5 shrink-0" />
               <span>{t('pushReport')}</span>
             </button>
             <button
               type="button"
               disabled={exporting}
               onClick={() => void handleExportXlsx()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--fill-button)] px-3.5 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--fill-button)] px-3.5 text-xs font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] disabled:opacity-50 md:h-8"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               <span>{exporting ? '生成中...' : t('exportXlsxReport')}</span>
             </button>
           </div>

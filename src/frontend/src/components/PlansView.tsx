@@ -185,18 +185,18 @@ export function PlansView({
   return (
     <div className="space-y-3.5">
       {/* 筛选工具栏 */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-xs md:flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
           <input
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder={t('searchPlanPlaceholder')}
-            className="th-input with-icon !rounded-full !bg-[var(--block)]"
+            className="th-input with-icon !h-9 !rounded-full !bg-[var(--block)] md:!h-8"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AppSelect
             variant="pill"
             value={statusFilter}
@@ -227,7 +227,7 @@ export function PlansView({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="mt-4 inline-flex h-8 items-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition th-hover-primary"
+            className="mt-4 inline-flex h-10 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition th-hover-primary md:h-8 md:text-[13px]"
           >
             {t('newPlan')}
           </button>

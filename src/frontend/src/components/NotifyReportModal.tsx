@@ -8,10 +8,15 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { VerdictBadge } from '#/components/TestBadges'
+import { UserAvatar, VerdictBadge } from '#/components/TestBadges'
 import { fetchDooTaskGroups, notifyPlanReportApi } from '#/lib/api'
 import { useBackLayer } from '#/lib/back-intercept'
-import { pickDooTaskUsers, showToast } from '#/lib/dootask'
+import {
+  pickDooTaskGroups,
+  pickDooTaskUsers,
+  showToast,
+  useDooTask,
+} from '#/lib/dootask'
 import { useLocale } from '#/lib/i18n'
 import { useAnimatedPresence } from '#/lib/use-animated-presence'
 import type { DooTaskDialogLite, TestPlan, UserLite } from '#/lib/types'
@@ -22,22 +27,47 @@ interface NotifyReportModalProps {
   onClose: () => void
 }
 
+const groupMetaCache = new Map<number, DooTaskDialogLite>()
+
+function GroupAvatar({ group }: { group?: DooTaskDialogLite }) {
+  const [imgFailed, setImgFailed] = useState(false)
+  if (group?.avatar && !imgFailed) {
+    return (
+      <img
+        src={group.avatar}
+        alt={group.name}
+        onError={() => setImgFailed(true)}
+        className="h-5 w-5 shrink-0 rounded-full object-cover"
+      />
+    )
+  }
+  return (
+    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary-text)]">
+      <Users className="h-3 w-3" />
+    </span>
+  )
+}
+
 export function NotifyReportModal({
   open,
   plan,
   onClose,
 }: NotifyReportModalProps) {
   const { t } = useLocale()
+  const { hosted } = useDooTask()
   const { rendered, state: animState } = useAnimatedPresence(open, 180)
   useBackLayer(open, onClose)
 
-  const [groups, setGroups] = useState<Array<DooTaskDialogLite>>([])
+  const [groups, setGroups] = useState<Array<DooTaskDialogLite>>(() =>
+    Array.from(groupMetaCache.values()),
+  )
   const [loadingGroups, setLoadingGroups] = useState(false)
   const [groupQuery, setGroupQuery] = useState('')
   const [selectedGroupIds, setSelectedGroupIds] = useState<Array<number>>([])
   const [selectedUsers, setSelectedUsers] = useState<Array<UserLite>>([])
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
+  const [nativeGroupUnsupported, setNativeGroupUnsupported] = useState(false)
   // 退出动画期间保留最后一份 plan，避免关闭时内容瞬间塌陷
   const [retainedPlan, setRetainedPlan] = useState<TestPlan | null>(plan)
 
@@ -53,14 +83,20 @@ export function NotifyReportModal({
     setSelectedUsers([])
     setNote('')
     setGroupQuery('')
+    setNativeGroupUnsupported(false)
     let cancelled = false
     setLoadingGroups(true)
     void fetchDooTaskGroups()
       .then((res) => {
-        if (!cancelled) setGroups(res.items ?? [])
+        if (cancelled) return
+        const list = res.items ?? []
+        for (const item of list) {
+          groupMetaCache.set(item.id, item)
+        }
+        setGroups(list)
       })
       .catch(() => {
-        if (!cancelled) setGroups([])
+        if (!cancelled) setGroups(Array.from(groupMetaCache.values()))
       })
       .finally(() => {
         if (!cancelled) setLoadingGroups(false)
@@ -73,6 +109,12 @@ export function NotifyReportModal({
   const displayPlan = plan ?? retainedPlan
   if (!rendered || !displayPlan) return null
 
+  const useNativeGroupPicker = hosted && !nativeGroupUnsupported
+  const groupById = new Map<number, DooTaskDialogLite>(groupMetaCache)
+  for (const g of groups) {
+    groupById.set(g.id, g)
+  }
+
   const filteredGroups = groupQuery.trim()
     ? groups.filter((g) =>
         g.name.toLowerCase().includes(groupQuery.trim().toLowerCase()),
@@ -83,6 +125,32 @@ export function NotifyReportModal({
     setSelectedGroupIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
+  }
+
+  async function handlePickGroups() {
+    const res = await pickDooTaskGroups({
+      selected: selectedGroupIds,
+      title: '选择推送的 DooTask 项目群',
+    })
+    if (res.status === 'unsupported') {
+      setNativeGroupUnsupported(true)
+      return
+    }
+    if (res.status === 'picked') {
+      setSelectedGroupIds(res.groupIds)
+      const hasUnknown = res.groupIds.some((id) => !groupById.has(id))
+      if (hasUnknown) {
+        void fetchDooTaskGroups()
+          .then((fresh) => {
+            const list = fresh.items ?? []
+            for (const item of list) {
+              groupMetaCache.set(item.id, item)
+            }
+            if (list.length > 0) setGroups(list)
+          })
+          .catch(() => {})
+      }
+    }
   }
 
   async function handlePickUsers() {
@@ -193,107 +261,194 @@ export function NotifyReportModal({
             </div>
           </div>
 
-          {/* 选择项目群 */}
+          {/* 选择项目群（宿主内原生选群，非宿主环境降级显示列表） */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
-                <Users className="h-3.5 w-3.5 text-[var(--primary-text)]" />
-                <span>推送至 DooTask 项目群</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                <Users className="h-3.5 w-3.5 shrink-0 text-[var(--primary-text)]" />
+                <span className="truncate">推送至 DooTask 项目群</span>
+                {selectedGroupIds.length > 0 && (
+                  <span className="shrink-0 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--primary-text)]">
+                    {selectedGroupIds.length}
+                  </span>
+                )}
               </span>
-              <span className="text-[11px] text-[var(--text-3)]">
-                已选 {selectedGroupIds.length} 个群
-              </span>
-            </div>
-
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
-              <input
-                type="text"
-                value={groupQuery}
-                onChange={(e) => setGroupQuery(e.target.value)}
-                placeholder="筛选项目群名称..."
-                className="th-input with-icon"
-              />
-            </div>
-
-            <div className="max-h-36 space-y-1 overflow-y-auto rounded-xl bg-[var(--block-2)] p-2">
-              {loadingGroups ? (
-                <div className="py-4 text-center text-xs text-[var(--text-3)]">
-                  正在拉取群组列表...
-                </div>
-              ) : filteredGroups.length === 0 ? (
-                <div className="py-4 text-center text-xs text-[var(--text-3)]">
-                  暂无可选群组（可直接选择下方指定成员推送）
-                </div>
+              {useNativeGroupPicker ? (
+                <button
+                  type="button"
+                  onClick={() => void handlePickGroups()}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)] md:h-7"
+                >
+                  <Users className="h-3.5 w-3.5 shrink-0" />
+                  <span>选择群组</span>
+                </button>
               ) : (
-                filteredGroups.map((g) => {
-                  const on = selectedGroupIds.includes(g.id)
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => toggleGroup(g.id)}
-                      className="flex w-full items-center justify-between rounded-lg bg-[var(--block)] px-3 py-2 text-left text-xs transition th-hover-block"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        {on ? (
-                          <CheckSquare className="h-4 w-4 shrink-0 text-[var(--primary-text)]" />
-                        ) : (
-                          <Square className="h-4 w-4 shrink-0 text-[var(--text-4)]" />
-                        )}
-                        <span className="truncate font-medium text-[var(--text)]">
-                          {g.name}
-                        </span>
-                      </span>
-                      {g.people !== undefined && (
-                        <span className="shrink-0 text-[11px] text-[var(--text-3)]">
-                          {g.people} 人
-                        </span>
-                      )}
-                    </button>
-                  )
-                })
+                <span className="shrink-0 text-[11px] text-[var(--text-3)]">
+                  已选 {selectedGroupIds.length} 个群
+                </span>
               )}
             </div>
+
+            {selectedGroupIds.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedGroupIds.map((gid) => {
+                  const meta = groupById.get(gid)
+                  const name = meta?.name || `群组 #${gid}`
+                  return (
+                    <span
+                      key={gid}
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--fill)] py-1 pl-1.5 pr-2 text-xs text-[var(--text)]"
+                    >
+                      <GroupAvatar group={meta} />
+                      <span className="max-w-[200px] truncate font-medium">
+                        {name}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`移除 ${name}`}
+                        onClick={() =>
+                          setSelectedGroupIds((prev) =>
+                            prev.filter((x) => x !== gid),
+                          )
+                        }
+                        className="shrink-0 text-[var(--text-3)] transition hover:text-[var(--danger-text)]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )
+                })}
+              </div>
+            ) : useNativeGroupPicker ? (
+              <button
+                type="button"
+                onClick={() => void handlePickGroups()}
+                className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 text-left text-xs text-[var(--text-3)] transition hover:bg-[var(--fill-hover)] md:min-h-8 md:rounded-lg"
+              >
+                <span className="truncate">
+                  点击选择要接收质检卡片的 DooTask 群组（支持多选）
+                </span>
+              </button>
+            ) : null}
+
+            {/* 非宿主环境或旧版客户端降级保留群列表筛选 */}
+            {!useNativeGroupPicker && (
+              <>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
+                  <input
+                    type="text"
+                    value={groupQuery}
+                    onChange={(e) => setGroupQuery(e.target.value)}
+                    placeholder="筛选项目群名称..."
+                    className="th-input with-icon"
+                  />
+                </div>
+
+                <div className="max-h-36 space-y-1 overflow-y-auto rounded-xl bg-[var(--block-2)] p-2">
+                  {loadingGroups ? (
+                    <div className="py-4 text-center text-xs text-[var(--text-3)]">
+                      正在拉取群组列表...
+                    </div>
+                  ) : filteredGroups.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-[var(--text-3)]">
+                      暂无可选群组（可直接选择下方指定成员推送）
+                    </div>
+                  ) : (
+                    filteredGroups.map((g) => {
+                      const on = selectedGroupIds.includes(g.id)
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => toggleGroup(g.id)}
+                          className="flex w-full items-center justify-between rounded-lg bg-[var(--block)] px-3 py-2 text-left text-xs transition th-hover-block"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            {on ? (
+                              <CheckSquare className="h-4 w-4 shrink-0 text-[var(--primary-text)]" />
+                            ) : (
+                              <Square className="h-4 w-4 shrink-0 text-[var(--text-4)]" />
+                            )}
+                            <span className="truncate font-medium text-[var(--text)]">
+                              {g.name}
+                            </span>
+                          </span>
+                          {g.people !== undefined && (
+                            <span className="shrink-0 text-[11px] text-[var(--text-3)]">
+                              {g.people} 人
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {/* 选择接收成员 */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--text)]">
-                推送至指定成员（私聊机器人卡片）
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                <span className="truncate">推送至指定成员（私聊机器人卡片）</span>
+                {selectedUsers.length > 0 && (
+                  <span className="shrink-0 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--primary-text)]">
+                    {selectedUsers.length}
+                  </span>
+                )}
               </span>
               <button
                 type="button"
-                onClick={handlePickUsers}
-                className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)]"
+                onClick={() => void handlePickUsers()}
+                className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-3 text-xs font-medium text-[var(--primary-text)] transition hover:bg-[var(--primary-soft-hover)] md:h-7"
               >
-                <UserPlus className="h-3.5 w-3.5" />
+                <UserPlus className="h-3.5 w-3.5 shrink-0" />
                 <span>选择成员</span>
               </button>
             </div>
-            {selectedUsers.length > 0 && (
+            {selectedUsers.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {selectedUsers.map((u) => (
                   <span
                     key={u.userid}
-                    className="inline-flex items-center gap-1 rounded-full bg-[var(--fill)] px-2.5 py-1 text-xs text-[var(--text)]"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--fill)] py-1 pl-1.5 pr-2 text-xs text-[var(--text)]"
                   >
-                    <span>{u.nickname}</span>
+                    <UserAvatar
+                      userid={u.userid}
+                      name={u.nickname}
+                      avatar={u.avatar}
+                      size="sm"
+                    />
+                    <span className="max-w-[160px] truncate font-medium">
+                      {u.nickname}
+                    </span>
                     <button
                       type="button"
+                      aria-label={`移除 ${u.nickname}`}
                       onClick={() =>
                         setSelectedUsers((prev) =>
                           prev.filter((x) => x.userid !== u.userid),
                         )
                       }
-                      className="text-[var(--text-3)] hover:text-[var(--danger-text)]"
+                      className="shrink-0 text-[var(--text-3)] transition hover:text-[var(--danger-text)]"
                     >
                       <X className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handlePickUsers()}
+                className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 text-left text-xs text-[var(--text-3)] transition hover:bg-[var(--fill-hover)] md:min-h-8 md:rounded-lg"
+              >
+                <span className="truncate">
+                  可选：点击选择成员私聊发送质检报告卡片
+                </span>
+              </button>
             )}
           </div>
 
@@ -316,7 +471,7 @@ export function NotifyReportModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-8 items-center justify-center rounded-full bg-[var(--fill-button)] px-4 text-xs font-medium text-[var(--text)]"
+            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-[var(--fill-button)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--fill-button-hover)] md:h-8 md:text-[13px]"
           >
             {t('cancel')}
           </button>
@@ -327,9 +482,9 @@ export function NotifyReportModal({
               (selectedGroupIds.length === 0 && selectedUsers.length === 0)
             }
             onClick={handleSend}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition th-hover-primary disabled:opacity-50 md:h-8 md:text-[13px]"
           >
-            <Send className="h-3.5 w-3.5" />
+            <Send className="h-3.5 w-3.5 shrink-0" />
             <span>{sending ? '推送中...' : '立即推送'}</span>
           </button>
         </div>
