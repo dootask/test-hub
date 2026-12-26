@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import {
   Bug,
   Calendar,
@@ -9,9 +9,6 @@ import {
   Send,
   Trash2,
 } from 'lucide-react'
-import { NotifyReportModal } from '#/components/NotifyReportModal'
-import { PlanFormModal } from '#/components/PlanFormModal'
-import { PlanWorkbench } from '#/components/PlanWorkbench'
 import {
   FiveColorProgressBar,
   UserChip,
@@ -25,7 +22,6 @@ import {
   fetchPlans,
 } from '#/lib/api'
 import { todayIsoDate } from '#/lib/domain'
-import { buildQualityReportXlsxBase64 } from '#/lib/excel'
 import {
   confirmAction,
   downloadDooTaskFile,
@@ -38,6 +34,22 @@ import type {
   PlanStatus,
   TestPlan,
 } from '#/lib/types'
+
+const NotifyReportModal = lazy(() =>
+  import('#/components/NotifyReportModal').then((m) => ({
+    default: m.NotifyReportModal,
+  })),
+)
+const PlanFormModal = lazy(() =>
+  import('#/components/PlanFormModal').then((m) => ({
+    default: m.PlanFormModal,
+  })),
+)
+const PlanWorkbench = lazy(() =>
+  import('#/components/PlanWorkbench').then((m) => ({
+    default: m.PlanWorkbench,
+  })),
+)
 
 interface PlansViewProps {
   projectId: number | 'all'
@@ -75,8 +87,18 @@ export function PlansView({
   const [statusFilter, setStatusFilter] = useState<PlanStatus | 'all'>('all')
   const [keyword, setKeyword] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
+  const [createMounted, setCreateMounted] = useState(false)
   const [notifyPlan, setNotifyPlan] = useState<TestPlan | null>(null)
+  const [notifyMounted, setNotifyMounted] = useState(false)
   const [exportingId, setExportingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (createOpen) setCreateMounted(true)
+  }, [createOpen])
+
+  useEffect(() => {
+    if (notifyPlan) setNotifyMounted(true)
+  }, [notifyPlan])
 
   useEffect(() => {
     const cached = plansCache.get(String(projectId))
@@ -141,7 +163,8 @@ export function PlansView({
     try {
       const detail = plan.items ? { plan } : await fetchPlanDetail(plan.id)
       const fullPlan = detail.plan
-      const contentBase64 = buildQualityReportXlsxBase64(
+      const { buildQualityReportXlsxBase64 } = await import('#/lib/excel')
+      const contentBase64 = await buildQualityReportXlsxBase64(
         fullPlan,
         fullPlan.items ?? [],
       )
@@ -163,15 +186,24 @@ export function PlansView({
 
   if (activePlanId) {
     return (
-      <PlanWorkbench
-        planId={activePlanId}
-        initialItemId={activeItemId}
-        onBack={() => {
-          onOpenPlan(null, null)
-          void loadPlans()
-        }}
-        onChanged={onDataChanged}
-      />
+      <Suspense
+        fallback={
+          <div className="space-y-3">
+            <div className="h-24 animate-pulse rounded-2xl bg-[var(--block)]" />
+            <div className="h-96 animate-pulse rounded-2xl bg-[var(--block)]" />
+          </div>
+        }
+      >
+        <PlanWorkbench
+          planId={activePlanId}
+          initialItemId={activeItemId}
+          onBack={() => {
+            onOpenPlan(null, null)
+            void loadPlans()
+          }}
+          onChanged={onDataChanged}
+        />
+      </Suspense>
     )
   }
 
@@ -360,23 +392,31 @@ export function PlansView({
         </div>
       )}
 
-      <PlanFormModal
-        open={createOpen}
-        projects={projects}
-        defaultProjectId={defaultProjectId}
-        currentUser={currentUser}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(plan) => {
-          onDataChanged()
-          onOpenPlan(plan.id, null)
-        }}
-      />
+      {createMounted && (
+        <Suspense fallback={null}>
+          <PlanFormModal
+            open={createOpen}
+            projects={projects}
+            defaultProjectId={defaultProjectId}
+            currentUser={currentUser}
+            onClose={() => setCreateOpen(false)}
+            onCreated={(plan) => {
+              onDataChanged()
+              onOpenPlan(plan.id, null)
+            }}
+          />
+        </Suspense>
+      )}
 
-      <NotifyReportModal
-        open={Boolean(notifyPlan)}
-        plan={notifyPlan}
-        onClose={() => setNotifyPlan(null)}
-      />
+      {notifyMounted && (
+        <Suspense fallback={null}>
+          <NotifyReportModal
+            open={Boolean(notifyPlan)}
+            plan={notifyPlan}
+            onClose={() => setNotifyPlan(null)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

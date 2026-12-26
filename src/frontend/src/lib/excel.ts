@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import {
   CASE_TYPE_LABEL_ZH,
   EXECUTION_STATUS_LABEL_ZH,
@@ -16,6 +15,10 @@ import type {
   TestPlan,
   TestPlanItem,
 } from '#/lib/types'
+
+async function loadXlsx() {
+  return await import('xlsx')
+}
 
 const ALLOWED_EXTENSIONS = new Set(['xlsx', 'csv'])
 const FORBIDDEN_MIME_FRAGMENTS = [
@@ -96,8 +99,9 @@ function normalizeCaseType(raw: string): CaseType {
   return 'functional'
 }
 
-/** 前端 SheetJS 生成标准双工作表 .xlsx 测试用例导入模板（返回 Base64，提交 POST /api/exports 换取 60s 一次性短链） */
-export function buildCaseTemplateXlsxBase64(): string {
+/** 前端 SheetJS 生成标准双工作表 .xlsx 测试用例导入模板（动态按需加载 xlsx，返回 Base64，提交 POST /api/exports 换取 60s 一次性短链） */
+export async function buildCaseTemplateXlsxBase64(): Promise<string> {
+  const XLSX = await loadXlsx()
   const wb = XLSX.utils.book_new()
 
   const templateAoa: Array<Array<string | number>> = [
@@ -156,11 +160,12 @@ export function buildCaseTemplateXlsxBase64(): string {
   return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }) as string
 }
 
-/** 前端 SheetJS 导出项目测试用例库为双工作表真 .xlsx（返回 Base64） */
-export function buildCasesExportXlsxBase64(
+/** 前端 SheetJS 导出项目测试用例库为双工作表真 .xlsx（动态按需加载 xlsx，返回 Base64） */
+export async function buildCasesExportXlsxBase64(
   cases: Array<TestCase>,
   projectName: string,
-): string {
+): Promise<string> {
+  const XLSX = await loadXlsx()
   const wb = XLSX.utils.book_new()
 
   const aoa: Array<Array<string | number>> = [
@@ -216,11 +221,12 @@ export function buildCasesExportXlsxBase64(
   return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }) as string
 }
 
-/** 前端 SheetJS 导出双工作表发版质检 .xlsx 报告（测试计划总览 + 用例执行明细与关联 Bug，返回 Base64） */
-export function buildQualityReportXlsxBase64(
+/** 前端 SheetJS 导出双工作表发版质检 .xlsx 报告（动态按需加载 xlsx，测试计划总览 + 用例执行明细与关联 Bug，返回 Base64） */
+export async function buildQualityReportXlsxBase64(
   plan: TestPlan,
   items: Array<TestPlanItem>,
-): string {
+): Promise<string> {
+  const XLSX = await loadXlsx()
   const wb = XLSX.utils.book_new()
   const s = plan.stats
 
@@ -367,6 +373,7 @@ export async function validateAndParseImportFile(
     }
   }
 
+  const XLSX = await loadXlsx()
   const wb = XLSX.read(bytes, { type: 'array' })
   const firstSheetName = wb.SheetNames[0]
   if (!firstSheetName) {

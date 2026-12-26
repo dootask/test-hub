@@ -1,5 +1,5 @@
 ///|
-pub const APP_VERSION : String = "0.1.0"
+pub const APP_VERSION : String = "0.1.1"
 
 ///|
 pub const DEMO_PROJECT_ID : Int32 = 90001

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CheckSquare,
   ChevronRight,
@@ -16,8 +16,6 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { CaseDrawer } from '#/components/CaseDrawer'
-import { ImportCasesModal } from '#/components/ImportCasesModal'
 import {
   CaseTypeBadge,
   PriorityBadge,
@@ -25,6 +23,7 @@ import {
 } from '#/components/TestBadges'
 import { AppSelect } from '#/components/ui/AppSelect'
 import {
+  ApiError,
   batchCasesApi,
   createExportShortLinkApi,
   createModuleApi,
@@ -34,7 +33,6 @@ import {
   updateModuleApi,
 } from '#/lib/api'
 import { CASE_PRIORITIES, CASE_TYPES, todayIsoDate } from '#/lib/domain'
-import { buildCasesExportXlsxBase64 } from '#/lib/excel'
 import {
   confirmAction,
   downloadDooTaskFile,
@@ -49,6 +47,15 @@ import type {
   TestCase,
   TestModule,
 } from '#/lib/types'
+
+const CaseDrawer = lazy(() =>
+  import('#/components/CaseDrawer').then((m) => ({ default: m.CaseDrawer })),
+)
+const ImportCasesModal = lazy(() =>
+  import('#/components/ImportCasesModal').then((m) => ({
+    default: m.ImportCasesModal,
+  })),
+)
 
 interface CasesViewProps {
   projectId: number
@@ -88,10 +95,41 @@ function buildModuleTree(modules: Array<TestModule>): Array<TreeNode> {
   return roots
 }
 
-const casesCache = new Map<
-  number,
-  { modules: Array<TestModule>; cases: Array<TestCase>; allCount: number }
->()
+export interface CasesSnapshot {
+  modules: Array<TestModule>
+  cases: Array<TestCase>
+  allCount: number
+}
+
+const casesCache = new Map<number, CasesSnapshot>()
+const casesInFlight = new Map<number, Promise<CasesSnapshot>>()
+
+export function fetchCasesSnapshotDedup(
+  projectId: number,
+  force = false,
+): Promise<CasesSnapshot> {
+  if (!force) {
+    const existing = casesInFlight.get(projectId)
+    if (existing) return existing
+  }
+  const promise = fetchCases({ projectId })
+    .then((res) => {
+      const snap: CasesSnapshot = {
+        modules: res.modules ?? [],
+        cases: res.items ?? [],
+        allCount: res.allProjectCasesCount ?? (res.items ?? []).length,
+      }
+      casesCache.set(projectId, snap)
+      return snap
+    })
+    .finally(() => {
+      if (casesInFlight.get(projectId) === promise) {
+        casesInFlight.delete(projectId)
+      }
+    })
+  casesInFlight.set(projectId, promise)
+  return promise
+}
 
 export function CasesView({
   projectId,
@@ -124,11 +162,21 @@ export function CasesView({
   const [batchPriorityVal, setBatchPriorityVal] = useState<string>('')
   const [batchMoveVal, setBatchMoveVal] = useState<string>('')
 
-  // 抽屉与弹窗
+  // 抽屉与弹窗（首次打开后才按需挂载懒加载分包，保留退场动画状态）
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerMounted, setDrawerMounted] = useState(false)
   const [editingCase, setEditingCase] = useState<TestCase | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [importMounted, setImportMounted] = useState(false)
   const [exporting, setExporting] = useState(false)
+
+  useEffect(() => {
+    if (drawerOpen) setDrawerMounted(true)
+  }, [drawerOpen])
+
+  useEffect(() => {
+    if (importOpen) setImportMounted(true)
+  }, [importOpen])
 
   // 切换项目时复位筛选与选中，若有缓存则立即回填避免闪屏
   useEffect(() => {
@@ -152,41 +200,49 @@ export function CasesView({
     setDrawerOpen(true)
   }, [createTrigger])
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await fetchCases({
-        projectId,
-        moduleId: selectedModuleId,
-        priority: priorityFilter,
-        caseType: typeFilter,
-        keyword,
-      })
-      const nextCases = res.items ?? []
-      const nextModules = res.modules ?? []
-      const nextAllCount = res.allProjectCasesCount ?? nextCases.length
-      setCases(nextCases)
-      setModules(nextModules)
-      setAllCount(nextAllCount)
-      setHasLoaded(true)
-      if (
-        selectedModuleId === 'all' &&
-        priorityFilter === 'all' &&
-        typeFilter === 'all' &&
-        !keyword.trim()
-      ) {
-        casesCache.set(projectId, {
-          modules: nextModules,
-          cases: nextCases,
-          allCount: nextAllCount,
-        })
+  const loadData = useCallback(
+    async (force = false) => {
+      setLoading(true)
+      try {
+        const isDefaultQuery =
+          selectedModuleId === 'all' &&
+          priorityFilter === 'all' &&
+          typeFilter === 'all' &&
+          !keyword.trim()
+
+        if (isDefaultQuery) {
+          const snap = await fetchCasesSnapshotDedup(projectId, force)
+          setCases(snap.cases)
+          setModules(snap.modules)
+          setAllCount(snap.allCount)
+          setHasLoaded(true)
+        } else {
+          const res = await fetchCases({
+            projectId,
+            moduleId: selectedModuleId,
+            priority: priorityFilter,
+            caseType: typeFilter,
+            keyword,
+          })
+          const nextCases = res.items ?? []
+          const nextModules = res.modules ?? []
+          const nextAllCount = res.allProjectCasesCount ?? nextCases.length
+          setCases(nextCases)
+          setModules(nextModules)
+          setAllCount(nextAllCount)
+          setHasLoaded(true)
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          return
+        }
+        await showToast('error', (err as Error).message)
+      } finally {
+        setLoading(false)
       }
-    } catch (err) {
-      await showToast('error', (err as Error).message)
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId, selectedModuleId, priorityFilter, typeFilter, keyword])
+    },
+    [projectId, selectedModuleId, priorityFilter, typeFilter, keyword],
+  )
 
   useEffect(() => {
     void loadData()
@@ -221,7 +277,7 @@ export function CasesView({
         name: name.trim(),
       })
       setSelectedModuleId(res.module.id)
-      await loadData()
+      await loadData(true)
       await showToast('success', `已创建模块「${res.module.name}」`)
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -237,7 +293,7 @@ export function CasesView({
     if (!name?.trim() || name.trim() === mod.name) return
     try {
       await updateModuleApi(mod.id, { name: name.trim() })
-      await loadData()
+      await loadData(true)
       await showToast('success', '模块已重命名')
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -254,7 +310,7 @@ export function CasesView({
     try {
       await deleteModuleApi(mod.id)
       if (selectedModuleId === mod.id) setSelectedModuleId('all')
-      await loadData()
+      await loadData(true)
       await showToast('success', '模块已删除')
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -290,7 +346,7 @@ export function CasesView({
       })
       await showToast('success', `已将 ${res.affected} 条用例修改为 ${p}`)
       setSelectedIds(new Set())
-      await loadData()
+      await loadData(true)
       onDataChanged()
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -310,7 +366,7 @@ export function CasesView({
       })
       await showToast('success', `已移动 ${res.affected} 条用例`)
       setSelectedIds(new Set())
-      await loadData()
+      await loadData(true)
       onDataChanged()
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -333,7 +389,7 @@ export function CasesView({
       })
       await showToast('success', `已删除 ${res.affected} 条用例`)
       setSelectedIds(new Set())
-      await loadData()
+      await loadData(true)
       onDataChanged()
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -344,7 +400,7 @@ export function CasesView({
     try {
       const res = await duplicateCaseApi(tc.id)
       await showToast('success', `已复制为 ${res.testCase.caseCode}`)
-      await loadData()
+      await loadData(true)
       onDataChanged()
     } catch (err) {
       await showToast('error', (err as Error).message)
@@ -354,7 +410,8 @@ export function CasesView({
   async function handleExportExcel() {
     setExporting(true)
     try {
-      const contentBase64 = buildCasesExportXlsxBase64(cases, projectName)
+      const { buildCasesExportXlsxBase64 } = await import('#/lib/excel')
+      const contentBase64 = await buildCasesExportXlsxBase64(cases, projectName)
       const filename = `test-cases-${projectId}-${todayIsoDate()}.xlsx`
       const res = await createExportShortLinkApi({
         filename,
@@ -883,33 +940,41 @@ export function CasesView({
         )}
       </div>
 
-      <CaseDrawer
-        open={drawerOpen}
-        projectId={projectId}
-        modules={modules}
-        defaultModuleId={selectedModuleId}
-        editingCase={editingCase}
-        currentUser={currentUser}
-        onClose={() => setDrawerOpen(false)}
-        onSaved={() => {
-          void loadData()
-          onDataChanged()
-        }}
-        onSelectCase={(tc) => setEditingCase(tc)}
-      />
+      {drawerMounted && (
+        <Suspense fallback={null}>
+          <CaseDrawer
+            open={drawerOpen}
+            projectId={projectId}
+            modules={modules}
+            defaultModuleId={selectedModuleId}
+            editingCase={editingCase}
+            currentUser={currentUser}
+            onClose={() => setDrawerOpen(false)}
+            onSaved={() => {
+              void loadData(true)
+              onDataChanged()
+            }}
+            onSelectCase={(tc) => setEditingCase(tc)}
+          />
+        </Suspense>
+      )}
 
-      <ImportCasesModal
-        open={importOpen}
-        projectId={projectId}
-        projectName={projectName}
-        modules={modules}
-        defaultModuleId={selectedModuleId}
-        onClose={() => setImportOpen(false)}
-        onImported={() => {
-          void loadData()
-          onDataChanged()
-        }}
-      />
+      {importMounted && (
+        <Suspense fallback={null}>
+          <ImportCasesModal
+            open={importOpen}
+            projectId={projectId}
+            projectName={projectName}
+            modules={modules}
+            defaultModuleId={selectedModuleId}
+            onClose={() => setImportOpen(false)}
+            onImported={() => {
+              void loadData(true)
+              onDataChanged()
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

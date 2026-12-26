@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
-import { NotifyReportModal } from '#/components/NotifyReportModal'
 import {
   ExecutionStatusBadge,
   FiveColorProgressBar,
@@ -25,7 +24,6 @@ import {
   fetchQualityReportsSummary,
 } from '#/lib/api'
 import { todayIsoDate } from '#/lib/domain'
-import { buildQualityReportXlsxBase64 } from '#/lib/excel'
 import {
   downloadDooTaskFile,
   openDooTaskTask,
@@ -33,6 +31,12 @@ import {
 } from '#/lib/dootask'
 import { useLocale } from '#/lib/i18n'
 import type { QualityReportSummary } from '#/lib/types'
+
+const NotifyReportModal = lazy(() =>
+  import('#/components/NotifyReportModal').then((m) => ({
+    default: m.NotifyReportModal,
+  })),
+)
 
 interface ReportsViewProps {
   projectId: number | 'all'
@@ -58,6 +62,11 @@ export function ReportsView({
   const [loading, setLoading] = useState(() => !initialCached)
   const [exporting, setExporting] = useState(false)
   const [notifyOpen, setNotifyOpen] = useState(false)
+  const [notifyMounted, setNotifyMounted] = useState(false)
+
+  useEffect(() => {
+    if (notifyOpen) setNotifyMounted(true)
+  }, [notifyOpen])
 
   const loadSummary = useCallback(async () => {
     setLoading(true)
@@ -104,7 +113,8 @@ export function ReportsView({
       const fullPlan = targetPlan.items
         ? targetPlan
         : (await fetchPlanDetail(targetPlan.id)).plan
-      const contentBase64 = buildQualityReportXlsxBase64(
+      const { buildQualityReportXlsxBase64 } = await import('#/lib/excel')
+      const contentBase64 = await buildQualityReportXlsxBase64(
         fullPlan,
         fullPlan.items ?? [],
       )
@@ -438,11 +448,15 @@ export function ReportsView({
         </div>
       </div>
 
-      <NotifyReportModal
-        open={notifyOpen}
-        plan={activePlan}
-        onClose={() => setNotifyOpen(false)}
-      />
+      {notifyMounted && (
+        <Suspense fallback={null}>
+          <NotifyReportModal
+            open={notifyOpen}
+            plan={activePlan}
+            onClose={() => setNotifyOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

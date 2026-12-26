@@ -236,6 +236,9 @@
     color: var(--text);
     -webkit-font-smoothing: antialiased;
   }
+  html.th-embed {
+    --canvas: transparent;
+  }
   button {
     cursor: pointer;
   }

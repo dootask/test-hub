@@ -57,6 +57,9 @@ async fn with_test_server(
     "<!doctype html><html><body>Test Hub SPA</body></html>",
   )
   @fs.write_file("\{sdir}/assets/app.js", "console.log('test-hub ok');")
+  @fs.write_file("\{sdir}/assets/precomp.js", "console.log('raw');")
+  @fs.write_file("\{sdir}/assets/precomp.js.br", "FAKE_BROTLI_BYTES")
+  @fs.write_file("\{sdir}/assets/precomp.js.gz", "FAKE_GZIP_BYTES")
 
   let config : @test_hub_server.AppConfig = {
     db_path: "\{tmp}/test-hub.db",
@@ -64,7 +67,7 @@ async fn with_test_server(
     dootask_server: "http://127.0.0.1:1",
     app_id: "test-hub",
     app_secret: "",
-    version: "0.1.0",
+    version: "0.1.1",
     admin_user_ids: [101],
     skip_seed,
     dev_bypass_auth: false,
@@ -229,6 +232,43 @@ async test "authentication 401 boundary, health check, and static SPA security" 
 
     let (asset_res, _) = @http.get("\{base_url}/assets/app.js")
     assert_eq(asset_res.code, 200)
+
+    // Pre-compressed .br / .gz negotiation
+    let br_h : Map[@http.CaseInsensitiveString, String] = Map([])
+    br_h[@http.CaseInsensitiveString("Accept-Encoding")] = "gzip, deflate, br"
+    let (br_res, br_body) = @http.get(
+      "\{base_url}/assets/precomp.js",
+      headers=br_h,
+    )
+    assert_eq(br_res.code, 200)
+    assert_eq(
+      br_res.headers.get(@http.CaseInsensitiveString("Content-Encoding")),
+      Some("br"),
+    )
+    assert_eq(
+      br_res.headers.get(@http.CaseInsensitiveString("Vary")),
+      Some("Accept-Encoding"),
+    )
+    assert_true(
+      br_res.headers
+        .get(@http.CaseInsensitiveString("Content-Type"))
+        .unwrap_or("")
+        .contains("javascript"),
+    )
+    assert_eq(br_body.text(), "FAKE_BROTLI_BYTES")
+
+    let gz_h : Map[@http.CaseInsensitiveString, String] = Map([])
+    gz_h[@http.CaseInsensitiveString("Accept-Encoding")] = "br;q=0, gzip;q=1"
+    let (gz_res, gz_body) = @http.get(
+      "\{base_url}/assets/precomp.js",
+      headers=gz_h,
+    )
+    assert_eq(gz_res.code, 200)
+    assert_eq(
+      gz_res.headers.get(@http.CaseInsensitiveString("Content-Encoding")),
+      Some("gzip"),
+    )
+    assert_eq(gz_body.text(), "FAKE_GZIP_BYTES")
 
     let (missing_asset, _) = @http.get("\{base_url}/assets/nonexistent.js")
     assert_eq(missing_asset.code, 404)

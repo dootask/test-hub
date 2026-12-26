@@ -200,14 +200,38 @@ export function useDooTask(): DooTaskContextValue {
   return useContext(DooTaskContext)
 }
 
+let appTokenCache: { token: string | null; expiresAt: number } | null = null
+let appTokenInFlight: Promise<string | null> | null = null
+
+export function invalidateAppTokenCache(): void {
+  appTokenCache = null
+}
+
 export async function getAppTokenSafe(): Promise<string | null> {
-  const tools = await getHostedTools()
-  if (!tools) return null
-  try {
-    return await tools.getAppToken()
-  } catch {
-    return null
+  const now = Date.now()
+  if (appTokenCache && appTokenCache.expiresAt > now) {
+    return appTokenCache.token
   }
+  if (appTokenInFlight) {
+    return appTokenInFlight
+  }
+  appTokenInFlight = (async () => {
+    const tools = await getHostedTools()
+    if (!tools) {
+      appTokenCache = { token: null, expiresAt: Date.now() + 5_000 }
+      return null
+    }
+    try {
+      const token = await tools.getAppToken()
+      appTokenCache = { token, expiresAt: Date.now() + 30_000 }
+      return token
+    } catch {
+      return null
+    } finally {
+      appTokenInFlight = null
+    }
+  })()
+  return appTokenInFlight
 }
 
 export async function showToast(

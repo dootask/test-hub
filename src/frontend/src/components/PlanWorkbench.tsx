@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertOctagon,
   ArrowLeft,
@@ -14,7 +14,6 @@ import {
   Unlink,
   XCircle,
 } from 'lucide-react'
-import { NotifyReportModal } from '#/components/NotifyReportModal'
 import {
   CaseTypeBadge,
   ExecutionStatusBadge,
@@ -34,7 +33,6 @@ import {
 } from '#/lib/api'
 import { useBackLayer } from '#/lib/back-intercept'
 import { buildBugTaskPrefill, todayIsoDate } from '#/lib/domain'
-import { buildQualityReportXlsxBase64 } from '#/lib/excel'
 import {
   confirmAction,
   downloadDooTaskFile,
@@ -51,6 +49,12 @@ import type {
   TestPlan,
   TestPlanItem,
 } from '#/lib/types'
+
+const NotifyReportModal = lazy(() =>
+  import('#/components/NotifyReportModal').then((m) => ({
+    default: m.NotifyReportModal,
+  })),
+)
 
 interface PlanWorkbenchProps {
   planId: string
@@ -100,6 +104,11 @@ export function PlanWorkbench({
   // 导出与推送
   const [exporting, setExporting] = useState(false)
   const [notifyOpen, setNotifyOpen] = useState(false)
+  const [notifyMounted, setNotifyMounted] = useState(false)
+
+  useEffect(() => {
+    if (notifyOpen) setNotifyMounted(true)
+  }, [notifyOpen])
 
   const loadPlan = useCallback(async () => {
     setLoading(true)
@@ -371,7 +380,8 @@ export function PlanWorkbench({
     if (!plan) return
     setExporting(true)
     try {
-      const contentBase64 = buildQualityReportXlsxBase64(
+      const { buildQualityReportXlsxBase64 } = await import('#/lib/excel')
+      const contentBase64 = await buildQualityReportXlsxBase64(
         plan,
         plan.items ?? [],
       )
@@ -986,11 +996,15 @@ export function PlanWorkbench({
         </div>
       </div>
 
-      <NotifyReportModal
-        open={notifyOpen}
-        plan={plan}
-        onClose={() => setNotifyOpen(false)}
-      />
+      {notifyMounted && (
+        <Suspense fallback={null}>
+          <NotifyReportModal
+            open={notifyOpen}
+            plan={plan}
+            onClose={() => setNotifyOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import {
   ClipboardCheck,
   Download,
@@ -6,23 +6,77 @@ import {
   Lock,
   Plus,
 } from 'lucide-react'
-import { CasesView } from '#/components/CasesView'
-import { PlansView } from '#/components/PlansView'
-import { ReportsView } from '#/components/ReportsView'
+import { CasesView, fetchCasesSnapshotDedup } from '#/components/CasesView'
 import { AppSelect } from '#/components/ui/AppSelect'
 import { ApiError, fetchDooTaskProjects, fetchMe } from '#/lib/api'
 import { DEMO_PROJECT_ID, DEMO_PROJECT_NAME } from '#/lib/domain'
-import { useDooTask } from '#/lib/dootask'
+import { getAppTokenSafe } from '#/lib/dootask'
 import { useLocale } from '#/lib/i18n'
 import type { DooTaskProjectLite, MeResponse } from '#/lib/types'
 
+const PlansView = lazy(() =>
+  import('#/components/PlansView').then((m) => ({ default: m.PlansView })),
+)
+const ReportsView = lazy(() =>
+  import('#/components/ReportsView').then((m) => ({ default: m.ReportsView })),
+)
+
 type ActiveTab = 'cases' | 'plans' | 'reports'
+
+function readInitialDeepLink(): {
+  tab: ActiveTab
+  planId: string | null
+  itemId: string | null
+} {
+  if (typeof window === 'undefined') {
+    return { tab: 'cases', planId: null, itemId: null }
+  }
+  const url = new URL(window.location.href)
+  const deepTab = url.searchParams.get('tab')
+  const deepPlanId = url.searchParams.get('planId')
+  const deepItemId = url.searchParams.get('itemId')
+  let tab: ActiveTab = 'cases'
+  if (deepPlanId) tab = 'plans'
+  if (deepTab === 'cases' || deepTab === 'plans' || deepTab === 'reports') {
+    tab = deepTab
+  }
+  return { tab, planId: deepPlanId, itemId: deepItemId }
+}
+
+function PlansTabFallback() {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {[1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-44 animate-pulse rounded-2xl bg-[var(--block)]"
+        />
+      ))}
+    </div>
+  )
+}
+
+function ReportsTabFallback() {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="h-24 animate-pulse rounded-2xl bg-[var(--block)]"
+          />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-2xl bg-[var(--block)]" />
+    </div>
+  )
+}
 
 export function TestHubAppPage() {
   const { t } = useLocale()
-  const { status: hostStatus } = useDooTask()
+  const [initialDeepLink] = useState(readInitialDeepLink)
 
-  const [tab, setTab] = useState<ActiveTab>('cases')
+  const [tab, setTab] = useState<ActiveTab>(initialDeepLink.tab)
   const [me, setMe] = useState<MeResponse | null>(null)
   const [authBlocked, setAuthBlocked] = useState(false)
   const [projects, setProjects] = useState<Array<DooTaskProjectLite>>([])
@@ -30,49 +84,44 @@ export function TestHubAppPage() {
     useState<number>(DEMO_PROJECT_ID)
 
   // 深链直达某个测试计划或执行项
-  const [activePlanId, setActivePlanId] = useState<string | null>(null)
-  const [activeItemId, setActiveItemId] = useState<string | null>(null)
+  const [activePlanId, setActivePlanId] = useState<string | null>(
+    initialDeepLink.planId,
+  )
+  const [activeItemId, setActiveItemId] = useState<string | null>(
+    initialDeepLink.itemId,
+  )
 
   // 顶栏主 CTA 触发计数器
   const [createCaseTick, setCreateCaseTick] = useState(0)
   const [createPlanTick, setCreatePlanTick] = useState(0)
   const [exportReportTick, setExportReportTick] = useState(0)
 
-  // 消费机器人卡片一次性深链参数（?tab=...&planId=...&itemId=...）并立即 replaceState 清除，保留 theme / lang
+  // 消费机器人卡片一次性深链参数（?tab=...&planId=...&itemId=...）并立即 replaceState 清除，保留 theme / lang / embed
   useEffect(() => {
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
-    const deepTab = url.searchParams.get('tab')
-    const deepPlanId = url.searchParams.get('planId')
-    const deepItemId = url.searchParams.get('itemId')
     let changed = false
-
-    if (deepPlanId) {
-      setTab('plans')
-      setActivePlanId(deepPlanId)
-      url.searchParams.delete('planId')
-      changed = true
-    }
-    if (deepItemId) {
-      setActiveItemId(deepItemId)
-      url.searchParams.delete('itemId')
-      changed = true
-    }
-    if (deepTab === 'cases' || deepTab === 'plans' || deepTab === 'reports') {
-      setTab(deepTab)
-      url.searchParams.delete('tab')
-      changed = true
+    for (const k of ['tab', 'planId', 'itemId']) {
+      if (url.searchParams.has(k)) {
+        url.searchParams.delete(k)
+        changed = true
+      }
     }
     if (changed) {
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
     }
   }, [])
 
+  // 消除冷启动串行瀑布：拿到 appToken 后立刻并行发起 /api/me、项目列表与首屏用例列表请求
   const loadBootstrap = useCallback(async () => {
     try {
+      await getAppTokenSafe()
       const [meRes, projRes] = await Promise.all([
         fetchMe(),
         fetchDooTaskProjects(),
+        initialDeepLink.tab === 'cases'
+          ? fetchCasesSnapshotDedup(DEMO_PROJECT_ID).catch(() => null)
+          : Promise.resolve(null),
       ])
       setAuthBlocked(false)
       setMe(meRes)
@@ -89,12 +138,11 @@ export function TestHubAppPage() {
         setAuthBlocked(true)
       }
     }
-  }, [])
+  }, [initialDeepLink.tab])
 
   useEffect(() => {
-    if (hostStatus === 'loading') return
     void loadBootstrap()
-  }, [hostStatus, loadBootstrap])
+  }, [loadBootstrap])
 
   const refreshMeCounts = useCallback(() => {
     void fetchMe()
@@ -325,32 +373,36 @@ export function TestHubAppPage() {
             )}
 
             {tab === 'plans' && (
-              <PlansView
-                projectId={selectedProjectId}
-                projects={projects}
-                defaultProjectId={selectedProjectId}
-                currentUser={me?.user ?? null}
-                createTrigger={createPlanTick}
-                activePlanId={activePlanId}
-                activeItemId={activeItemId}
-                onOpenPlan={(pid, iid) => {
-                  setActivePlanId(pid)
-                  setActiveItemId(iid ?? null)
-                }}
-                onDataChanged={refreshMeCounts}
-              />
+              <Suspense fallback={<PlansTabFallback />}>
+                <PlansView
+                  projectId={selectedProjectId}
+                  projects={projects}
+                  defaultProjectId={selectedProjectId}
+                  currentUser={me?.user ?? null}
+                  createTrigger={createPlanTick}
+                  activePlanId={activePlanId}
+                  activeItemId={activeItemId}
+                  onOpenPlan={(pid, iid) => {
+                    setActivePlanId(pid)
+                    setActiveItemId(iid ?? null)
+                  }}
+                  onDataChanged={refreshMeCounts}
+                />
+              </Suspense>
             )}
 
             {tab === 'reports' && (
-              <ReportsView
-                projectId={selectedProjectId}
-                exportTrigger={exportReportTick}
-                onJumpToItem={(pid, iid) => {
-                  setTab('plans')
-                  setActivePlanId(pid)
-                  setActiveItemId(iid)
-                }}
-              />
+              <Suspense fallback={<ReportsTabFallback />}>
+                <ReportsView
+                  projectId={selectedProjectId}
+                  exportTrigger={exportReportTick}
+                  onJumpToItem={(pid, iid) => {
+                    setTab('plans')
+                    setActivePlanId(pid)
+                    setActiveItemId(iid)
+                  }}
+                />
+              </Suspense>
             )}
           </div>
         )}

@@ -1,4 +1,4 @@
-import { getAppTokenSafe } from '#/lib/dootask'
+import { getAppTokenSafe, invalidateAppTokenCache } from '#/lib/dootask'
 import type {
   CasePriority,
   CaseType,
@@ -50,6 +50,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     code?: string
   } & T
   if (!res.ok) {
+    if (res.status === 401) {
+      invalidateAppTokenCache()
+    }
     throw new ApiError(
       data.error || `请求失败 (${res.status})`,
       res.status,

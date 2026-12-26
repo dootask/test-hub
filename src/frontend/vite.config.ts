@@ -32,9 +32,25 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'radix-ui', 'lucide-react', 'sonner'],
-          xlsx: ['xlsx'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('/node_modules/xlsx/')) return 'xlsx'
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
+          ) {
+            return 'react-vendor'
+          }
+          if (
+            id.includes('/node_modules/radix-ui/') ||
+            id.includes('/node_modules/@radix-ui/')
+          ) {
+            return 'radix-vendor'
+          }
+          if (id.includes('/node_modules/lucide-react/')) {
+            return 'icons-vendor'
+          }
         },
       },
     },

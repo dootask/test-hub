@@ -15,10 +15,6 @@ import {
 } from '#/lib/api'
 import { useBackLayer } from '#/lib/back-intercept'
 import { downloadDooTaskFile, showToast } from '#/lib/dootask'
-import {
-  buildCaseTemplateXlsxBase64,
-  validateAndParseImportFile,
-} from '#/lib/excel'
 import { useLocale } from '#/lib/i18n'
 import { useAnimatedPresence } from '#/lib/use-animated-presence'
 import type { ImportPreviewResult, TestModule } from '#/lib/types'
@@ -82,7 +78,8 @@ export function ImportCasesModal({
   async function handleDownloadTemplate() {
     setDownloadingTpl(true)
     try {
-      const contentBase64 = buildCaseTemplateXlsxBase64()
+      const { buildCaseTemplateXlsxBase64 } = await import('#/lib/excel')
+      const contentBase64 = await buildCaseTemplateXlsxBase64()
       const res = await createExportShortLinkApi({
         filename: 'test-hub-cases-template.xlsx',
         contentBase64,
@@ -104,6 +101,7 @@ export function ImportCasesModal({
 
     setParsing(true)
     try {
+      const { validateAndParseImportFile } = await import('#/lib/excel')
       const parsed = await validateAndParseImportFile(file)
       setPreview(parsed)
       await showToast(
