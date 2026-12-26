@@ -272,7 +272,7 @@ export function PlansView({
               <div
                 key={plan.id}
                 onClick={() => onOpenPlan(plan.id, null)}
-                className="group flex cursor-pointer flex-col justify-between rounded-2xl bg-[var(--block)] p-4 transition th-hover-block"
+                className="group flex cursor-pointer flex-col justify-between rounded-2xl bg-[var(--block)] p-4 transition th-card-hover"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
