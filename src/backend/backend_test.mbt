@@ -67,7 +67,7 @@ async fn with_test_server(
     dootask_server: "http://127.0.0.1:1",
     app_id: "test-hub",
     app_secret: "",
-    version: "0.1.1",
+    version: "0.1.2",
     admin_user_ids: [101],
     skip_seed,
     dev_bypass_auth: false,
