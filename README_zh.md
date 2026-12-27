@@ -3,7 +3,10 @@
 专为产研测试团队打造，用清晰的分层目录管理测试用例，围绕发版建立测试计划，发现缺陷一键提单至 DooTask。
 
 <!-- github-only-start -->
-![测试与用例管理界面预览](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
+  <img alt="测试与用例管理界面预览" src="docs/preview.png">
+</picture>
 <!-- github-only-end -->
 
 ## 核心功能

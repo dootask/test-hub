@@ -3,7 +3,10 @@
 Designed for QA and product teams to organize reusable test suites, track release test runs, and file bugs straight into DooTask.
 
 <!-- github-only-start -->
-![Test Hub & QA Preview](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
+  <img alt="Test Hub & QA Preview" src="docs/preview.png">
+</picture>
 <!-- github-only-end -->
 
 ## Key Features
