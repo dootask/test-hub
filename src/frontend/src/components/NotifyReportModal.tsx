@@ -130,7 +130,7 @@ export function NotifyReportModal({
   async function handlePickGroups() {
     const res = await pickDooTaskGroups({
       selected: selectedGroupIds,
-      title: '选择推送的 DooTask 项目群',
+      title: '选择推送的项目群',
     })
     if (res.status === 'unsupported') {
       setNativeGroupUnsupported(true)
@@ -166,7 +166,7 @@ export function NotifyReportModal({
   async function handleSend() {
     if (!displayPlan) return
     if (selectedGroupIds.length === 0 && selectedUsers.length === 0) {
-      await showToast('warning', '请至少选择一个 DooTask 群组或接收成员')
+      await showToast('warning', '请至少选择一个群组或接收成员')
       return
     }
     setSending(true)
@@ -266,7 +266,7 @@ export function NotifyReportModal({
             <div className="flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
                 <Users className="h-3.5 w-3.5 shrink-0 text-[var(--primary-text)]" />
-                <span className="truncate">推送至 DooTask 项目群</span>
+                <span className="truncate">推送至项目群</span>
                 {selectedGroupIds.length > 0 && (
                   <span className="shrink-0 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--primary-text)]">
                     {selectedGroupIds.length}
@@ -326,7 +326,7 @@ export function NotifyReportModal({
                 className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-[var(--fill)] px-3 py-1.5 text-left text-xs text-[var(--text-3)] transition hover:bg-[var(--fill-hover)] md:min-h-8 md:rounded-lg"
               >
                 <span className="truncate">
-                  点击选择要接收质检卡片的 DooTask 群组（支持多选）
+                  点击选择要接收质检卡片的群组（支持多选）
                 </span>
               </button>
             ) : null}

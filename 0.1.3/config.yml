@@ -1,7 +1,7 @@
 require_version:
   version: ">= 1.11.0"
   reason:
-    en: "Requires DooTask 1.11.0+ app window and app token support"
+    en: "Requires host 1.11.0+ app window and app token support"
     zh: "需要主程序 1.11.0+ 应用窗口和应用令牌支持"
 
 permissions:
@@ -27,8 +27,8 @@ fields:
       en: Select users who can manage all projects' test suites and release reports
       zh: 选择可管理全部用例库、测试计划与发版报告推送的成员
     description:
-      en: Leave empty to let DooTask system administrators act as QA admins. Restart the app after changing.
-      zh: 留空时默认 DooTask 系统管理员为质检管理员；修改后需重启应用生效
+      en: Leave empty to let system administrators act as QA admins. Restart the app after changing.
+      zh: 留空时默认系统管理员为质检管理员；修改后需重启应用生效
     type: user_select
   - name: TESTHUB_SKIP_SEED
     label:

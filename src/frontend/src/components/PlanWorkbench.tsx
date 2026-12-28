@@ -266,12 +266,12 @@ export function PlanWorkbench({
     if (outcome === 'unsupported') {
       await showToast(
         'info',
-        '请在 DooTask 客户端内使用一键提 Bug，或直接下方关联已有任务 ID',
+        '请在工作台内使用一键提 Bug，或直接下方关联已有任务 ID',
       )
     } else {
       await showToast(
         'success',
-        '已唤起 DooTask 新建任务弹窗，提交后可在下方「关联已有任务」绑定追踪',
+        '已唤起新建任务弹窗，提交后可在下方「关联已有任务」绑定追踪',
       )
     }
   }
@@ -295,7 +295,7 @@ export function PlanWorkbench({
 
   async function handleBindBugTask(taskIdNum: number) {
     if (!plan || !activeItem || !Number.isInteger(taskIdNum) || taskIdNum <= 0) {
-      await showToast('warning', '请输入有效的 DooTask 任务 ID')
+      await showToast('warning', '请输入有效的任务 ID')
       return
     }
     if (activeItem.linkedBugs.some((b) => b.taskId === taskIdNum)) {
@@ -319,7 +319,7 @@ export function PlanWorkbench({
     const nowIso = new Date().toISOString()
     const newBug: LinkedBug = {
       taskId: taskIdNum,
-      title: matched?.name || `[Bug] DooTask 任务 #${taskIdNum}`,
+      title: matched?.name || `[Bug] 任务 #${taskIdNum}`,
       completed: matched?.completed ?? false,
       projectId: matched?.projectId ?? plan.projectId,
       linkedAt: nowIso,
@@ -888,7 +888,7 @@ export function PlanWorkbench({
                   <div className="space-y-2 rounded-xl bg-[var(--block)] p-3">
                     {loadingTasks ? (
                       <div className="text-xs text-[var(--text-3)]">
-                        正在拉取 DooTask 项目任务列表...
+                        正在拉取项目任务列表...
                       </div>
                     ) : projectTasks.length > 0 ? (
                       <div className="flex flex-col gap-2 sm:flex-row">
@@ -896,7 +896,7 @@ export function PlanWorkbench({
                           <AppSelect
                             value={selectedTaskId}
                             onValueChange={setSelectedTaskId}
-                            placeholder="从当前 DooTask 项目任务中选择..."
+                            placeholder="从当前项目任务中选择..."
                             options={projectTasks.map((tk) => ({
                               value: String(tk.id),
                               label: `#${tk.id} ${tk.name}${tk.completed ? ' [已完成]' : ''}`,
@@ -922,7 +922,7 @@ export function PlanWorkbench({
                         min={1}
                         value={manualTaskId}
                         onChange={(e) => setManualTaskId(e.target.value)}
-                        placeholder="或直接输入 DooTask 任务 ID（如 8801）"
+                        placeholder="或直接输入任务 ID（如 8801）"
                         className="th-input flex-1"
                       />
                       <button
@@ -943,7 +943,7 @@ export function PlanWorkbench({
                 {activeItem.linkedBugs.length === 0 ? (
                   <div className="text-[11px] text-[var(--text-3)]">
                     {isIssueState
-                      ? '当前用例未通过，建议一键创建 DooTask Bug 任务或绑定已有缺陷单追踪修复进度。'
+                      ? '当前用例未通过，建议一键创建 Bug 任务或绑定已有缺陷单追踪修复进度。'
                       : '暂无关联缺陷任务。'}
                   </div>
                 ) : (

@@ -299,7 +299,7 @@ export function PlanFormModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-medium text-[var(--text-2)]">
-                  关联 DooTask 项目
+                  关联工作区项目
                 </label>
                 <AppSelect
                   value={String(projectId)}
